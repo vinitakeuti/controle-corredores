@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Feedback } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icon";
 import { StatusPill } from "@/components/ui/status-pill";
+import { serviceDescription } from "@/lib/plan-copy";
 
 type Plan = { id: string; period: "MONTHLY" | "QUARTERLY" | "SEMIANNUAL" | "ANNUAL"; priceCents: number; allowedMethods: ("PIX" | "BOLETO" | "CARD")[]; automaticPixEnabled: boolean; isFeatured: boolean; service: { name: string } };
 const periodLabels = { MONTHLY: "Mensal", QUARTERLY: "Trimestral", SEMIANNUAL: "Semestral", ANNUAL: "Anual" };
@@ -12,14 +13,6 @@ const periodMonths = { MONTHLY: 1, QUARTERLY: 3, SEMIANNUAL: 6, ANNUAL: 12 };
 const periodOrder = { MONTHLY: 0, QUARTERLY: 1, SEMIANNUAL: 2, ANNUAL: 3 };
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 const paymentSummary = (plan: Plan) => `${money(plan.priceCents)} por mês · ${periodMonths[plan.period]}x no cartão`;
-
-function serviceDescription(name: string) {
-  const normalized = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (normalized.includes("corrida") && (normalized.includes("fortalecimento") || normalized.includes("forca"))) return "O plano completo para uma rotina mais consistente.";
-  if (normalized.includes("corrida")) return "Planos de treino para sua evolução na corrida.";
-  if (normalized.includes("fortalecimento") || normalized.includes("forca")) return "Treinos de força e mobilidade para sua performance.";
-  return "Escolha a duração que melhor se encaixa na sua rotina.";
-}
 
 function sortPlans(plans: Plan[]) {
   return [...plans].sort((a, b) => periodOrder[a.period] - periodOrder[b.period]);

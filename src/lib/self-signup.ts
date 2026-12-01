@@ -3,7 +3,8 @@ import { UserRole } from "@prisma/client";
 import { formatCurrency } from "@/lib/format";
 import { setReferral } from "@/lib/influencers";
 import { periodMonths, planTotalCents } from "@/lib/plan-billing";
-import { planDisplayName, planPeriodLabel, subscriptionTermsForPlan, type PlanWithService } from "@/lib/plans";
+import { serviceDescription } from "@/lib/plan-copy";
+import { PLAN_PERIODS, planDisplayName, planPeriodLabel, subscriptionTermsForPlan, type PlanWithService } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { validateNewStudent, type NewStudentData } from "@/lib/student-account";
 
@@ -39,14 +40,21 @@ export async function createSelfSignupStudent(input: { data: NewStudentData; pas
   return student;
 }
 
-// Opções de plano para o formulário de cadastro próprio.
+// Opções de plano para o formulário de cadastro próprio, com a modalidade
+// (serviço) para o formulário agrupar: primeiro a modalidade, depois a duração.
 export function signupPlanOptions(plans: PlanWithService[]) {
   return plans.map((plan) => ({
     id: plan.id,
     title: planDisplayName(plan),
+    service: plan.service.name,
+    serviceDescription: serviceDescription(plan.service.name),
+    label: plan.isHidden && plan.name ? (plan.isCourtesy ? plan.name : `${plan.name} · ${planPeriodLabel[plan.period]}`) : planPeriodLabel[plan.period],
+    periodOrder: PLAN_PERIODS.indexOf(plan.period),
+    priceCents: plan.isCourtesy ? 0 : plan.priceCents,
+    isCourtesy: plan.isCourtesy,
     price: plan.isCourtesy ? "Cortesia" : formatCurrency(plan.priceCents),
     per: plan.isCourtesy ? null : "por mês",
-    detail: plan.isCourtesy ? "Sem cobrança" : periodMonths[plan.period] === 1 ? "Plano mensal" : `${planPeriodLabel[plan.period]}: ${formatCurrency(planTotalCents(plan.priceCents, plan.period))} no total`,
+    detail: plan.isCourtesy ? "Sem cobrança" : periodMonths[plan.period] === 1 ? "Plano mensal" : `${formatCurrency(planTotalCents(plan.priceCents, plan.period))} no total (${periodMonths[plan.period]} meses)`,
     isFeatured: plan.isFeatured && !plan.isHidden,
   }));
 }
