@@ -1,15 +1,18 @@
 import { InfluencerSaleSource, InfluencerSaleStatus, InfluencerType, PaymentStatus, Prisma } from "@prisma/client";
 import { maceioDateParts, maceioDayStart } from "@/lib/format";
-import { subscriptionChargeCents } from "@/lib/plan-billing";
+import { planTotalCents, subscriptionChargeCents } from "@/lib/plan-billing";
 import { portalUrl } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
 import { STORE_URL } from "@/lib/store-url";
 
 // Programa Experts & Creators. Regras:
 // - cada influenciador tem um cupom fixo; quem usa o cupom fica "indicado" por ele;
-// - plano: só o 1º pagamento confirmado do indicado gera comissão;
+// - plano: a venda é registrada no 1º pagamento confirmado do indicado e vale o
+//   plano inteiro (trimestral = 3 meses), mesmo pago mês a mês por Pix manual;
+// - comissão sempre sobre o valor cheio (plano ou pedido), antes do desconto do cupom;
 // - loja: cada pedido pago com o cupom gera comissão;
-// - desconto é opcional (por influenciador, com prazo) e vale no 1º pagamento do plano e na loja;
+// - desconto é opcional (por influenciador, com prazo): no plano, vale sobre o valor
+//   de 1 mês, cobrado no 1º pagamento; na loja, sobre o pedido;
 // - comissão é organizada pelo mês da venda (calendário de Maceió).
 
 export const influencerTypeLabel: Record<InfluencerType, string> = { EXPERT: "Expert", CREATOR: "Creator" };
@@ -40,8 +43,11 @@ export function activeDiscountPercent(influencer: { discountPercent: number; dis
   return Math.min(influencer.discountPercent, MAX_DISCOUNT_PERCENT);
 }
 
-export function discountedCents(amountCents: number, percent: number) {
-  return amountCents - Math.round((amountCents * percent) / 100);
+// Desconto do cupom no plano: sempre sobre o valor de 1 mês, qualquer que seja a
+// forma de pagar. Trimestral de R$ 600 (R$ 200/mês) com 10%: R$ 20 de desconto,
+// seja no 1º Pix manual (R$ 180) ou no pagamento à vista (R$ 580).
+export function firstMonthDiscountCents(monthlyPriceCents: number, percent: number) {
+  return Math.round((monthlyPriceCents * percent) / 100);
 }
 
 export async function findActiveInfluencerByCoupon(code: string, db: Db = prisma) {
@@ -138,7 +144,13 @@ export async function ensurePlanSale(db: Db, studentId: string) {
   if (!first || first.status !== PaymentStatus.PAID) return null;
   // Regra em vigor no momento da venda (fica gravada nela).
   const bps = saleBps(commissionRule(influencer, await getMarketingSettings(db)), InfluencerSaleSource.PLAN);
-  const fullCents = first.subscription ? subscriptionChargeCents(first.subscription.priceCents, first.subscription.billingPeriod, first.subscription.manualMonthlyBilling) : first.amountCents;
+  // A venda vale o plano inteiro (trimestral = 3 meses), mesmo pago mês a mês por Pix
+  // manual; o desconto do cupom (sobre o 1º mês) é o que o 1º pagamento deixou de cobrar.
+  const subscription = first.subscription;
+  const firstChargeCents = subscription ? subscriptionChargeCents(subscription.priceCents, subscription.billingPeriod, subscription.manualMonthlyBilling) : first.amountCents;
+  const discountCents = Math.max(0, firstChargeCents - first.amountCents);
+  // Venda e comissão pelo valor cheio do plano; o desconto do cupom fica registrado à parte.
+  const soldCents = subscription ? planTotalCents(subscription.priceCents, subscription.billingPeriod) : first.amountCents + discountCents;
   return db.influencerSale.create({
     data: {
       influencerId: influencer.id,
@@ -148,10 +160,10 @@ export async function ensurePlanSale(db: Db, studentId: string) {
       description: first.subscription?.planName ?? "Plano da assessoria",
       customerName: student.name,
       studentId,
-      amountCents: first.amountCents,
-      discountCents: Math.max(0, fullCents - first.amountCents),
+      amountCents: soldCents,
+      discountCents,
       commissionBps: bps,
-      commissionCents: commissionFor(first.amountCents, bps),
+      commissionCents: commissionFor(soldCents, bps),
       occurredAt: first.paidAt ?? new Date(),
     },
   });
@@ -264,10 +276,11 @@ export async function syncStoreCouponSales({ force = false } = {}) {
             reference: order.publicCode,
             description: order.items.slice(0, 200) || "Pedido da loja",
             customerName: order.customerName.slice(0, 120),
-            amountCents: order.totalCents,
+            // Valor cheio do pedido (antes do desconto do cupom): é a base da comissão.
+            amountCents: order.totalCents + order.discountCents,
             discountCents: order.discountCents,
             commissionBps: influencer.bps,
-            commissionCents: commissionFor(order.totalCents, influencer.bps),
+            commissionCents: commissionFor(order.totalCents + order.discountCents, influencer.bps),
             occurredAt: order.paidAt ? new Date(order.paidAt) : new Date(),
           },
         });

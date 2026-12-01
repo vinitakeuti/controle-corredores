@@ -97,7 +97,7 @@ export function InfluencersManager({ rows, students, showCommission, monthClosed
         <p className="section-lead">Padrão para quem não tem regra própria. Cada influenciador pode ter a sua.</p>
       </div>
       <dl className="program-rules-list">
-        <div><dt>Plano (1º pagamento)</dt><dd>{program.plan ? "Com comissão" : "Sem comissão"}</dd></div>
+        <div><dt>Plano</dt><dd>{program.plan ? "Com comissão" : "Sem comissão"}</dd></div>
         <div><dt>Loja</dt><dd>{program.store ? "Com comissão" : "Sem comissão"}</dd></div>
         <div><dt>Percentual</dt><dd>{percentText(program.percent)}</dd></div>
       </dl>
@@ -145,7 +145,7 @@ export function InfluencersManager({ rows, students, showCommission, monthClosed
 
     {editingRules ? <Sheet open onClose={() => { setEditingRules(false); setError(""); }} title="Regras do programa">
       <form className="sheet-form" onSubmit={(event) => { event.preventDefault(); void saveRules(); }}>
-        <label className="check"><input type="checkbox" checked={rulesDraft.plan} onChange={(event) => setRulesDraft({ ...rulesDraft, plan: event.target.checked })} /><span className="check-copy"><strong>Comissão no plano</strong><small>Sobre o 1º pagamento do aluno indicado pelo cupom.</small></span></label>
+        <label className="check"><input type="checkbox" checked={rulesDraft.plan} onChange={(event) => setRulesDraft({ ...rulesDraft, plan: event.target.checked })} /><span className="check-copy"><strong>Comissão no plano</strong><small>Sobre o valor total do plano do indicado (o trimestre inteiro, por exemplo), mesmo pago mês a mês.</small></span></label>
         <label className="check"><input type="checkbox" checked={rulesDraft.store} onChange={(event) => setRulesDraft({ ...rulesDraft, store: event.target.checked })} /><span className="check-copy"><strong>Comissão na loja</strong><small>Sobre cada pedido pago com o cupom.</small></span></label>
         <div className="form-field"><label htmlFor="program-percent">Percentual padrão (%)</label><input className="control" id="program-percent" type="number" min="0" max="50" step="0.5" inputMode="decimal" value={rulesDraft.percent} onChange={(event) => setRulesDraft({ ...rulesDraft, percent: event.target.value })} /></div>
         <p className="message" data-tone="info"><Icon name="info" /><span>Vale para as próximas vendas de quem segue o programa. Vendas já registradas mantêm a comissão da época, e regras próprias não mudam.</span></p>

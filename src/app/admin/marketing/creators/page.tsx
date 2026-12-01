@@ -48,7 +48,7 @@ export default async function CreatorsPage({ searchParams }: { searchParams: Pro
   const previousSales = [...previous.values()].reduce((total, item) => total + item.sales, 0);
 
   return <AppShell user={user} current="marketing">
-    <PageHeader context={{ label: "Marketing" }} title="Experts & Creators." lead="Cupons, vendas e comissões de quem indica a Pace Lab. Plano conta no 1º pagamento do indicado; loja, em cada pedido pago com o cupom." actions={<MarketingMonthPicker value={month} max={current} />} />
+    <PageHeader context={{ label: "Marketing" }} title="Experts & Creators." lead="Cupons, vendas e comissões de quem indica a Pace Lab. Plano conta pelo valor total quando o indicado faz o 1º pagamento; loja, em cada pedido pago com o cupom." actions={<MarketingMonthPicker value={month} max={current} />} />
     <div className="metric-strip" data-count={4}>
       <div className="metric"><span className="metric-label">No programa</span><strong className="metric-value">{numberFormat.format(rows.filter((row) => row.active).length)}</strong><span className="metric-note">{rows.filter((row) => row.type === "EXPERT" && row.active).length} experts · {rows.filter((row) => row.type === "CREATOR" && row.active).length} creators</span></div>
       <div className="metric"><span className="metric-label">Vendas com cupom</span><strong className="metric-value">{numberFormat.format(sum.sales)}</strong><span className="metric-note">{monthName(month)} · {previousSales} no mês anterior</span></div>

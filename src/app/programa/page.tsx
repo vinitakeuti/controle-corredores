@@ -38,7 +38,7 @@ export default async function ProgramHomePage() {
       <div className="coupon-card coupon-card-lg">
         <div className="coupon-card-top"><span className="coupon-card-label">Para indicar</span><CopyCouponButton code={influencer.couponCode} /></div>
         <strong className="coupon-card-code">{influencer.couponCode}</strong>
-        <span className="coupon-card-note">Vale para os planos da assessoria e para a loja. É ele que gera as vendas atribuídas a você.{showCommission ? (rule === "sem comissão" ? " No momento, suas vendas não geram comissão." : ` Sua comissão: ${rule}.`) : ""}{discount ? ` Quem usa ganha ${discount}% de desconto${influencer.discountUntil ? ` até ${formatShortDate(influencer.discountUntil)}` : ""}.` : ""}</span>
+        <span className="coupon-card-note">Vale para os planos da assessoria e para a loja. É ele que gera as vendas atribuídas a você.{showCommission ? (rule === "sem comissão" ? " No momento, suas vendas não geram comissão." : ` Sua comissão: ${rule}.`) : ""}{discount ? ` Quem usa ganha ${discount}% de desconto sobre o 1º mês${influencer.discountUntil ? ` (até ${formatShortDate(influencer.discountUntil)})` : ""}.` : ""}</span>
         <div className="coupon-links">
           <span className="coupon-card-label">Seus links</span>
           <ul className="coupon-link-list">
@@ -51,7 +51,7 @@ export default async function ProgramHomePage() {
     </section>
 
     <section className="section-block" aria-labelledby="program-result-title">
-      <div className="section-head"><div><h2 className="section-title" id="program-result-title">Seu resultado em {monthLabel}</h2><p className="section-lead">Pedidos cancelados ou com pagamento não concluído não contam. Plano conta no primeiro pagamento de quem você indicou.</p></div></div>
+      <div className="section-head"><div><h2 className="section-title" id="program-result-title">Seu resultado em {monthLabel}</h2><p className="section-lead">Pedidos cancelados ou com pagamento não concluído não contam. Um plano conta pelo valor total quando quem você indicou faz o primeiro pagamento.</p></div></div>
       <div className="program-metrics" data-count={showCommission ? 4 : 3}>
         <div className="program-metric program-metric-accent"><span className="program-metric-label"><Icon name="ticket" />Vendas com seu cupom</span><strong className="program-metric-value">{mine.sales}</strong><span className="program-metric-note"><span className="delta">{delta(mine.sales - before.sales)}</span> vs. {previousLabel}</span></div>
         <div className="program-metric"><span className="program-metric-label"><Icon name="chart" />Valor vendido</span><strong className="program-metric-value">{formatCurrency(mine.amountCents)}</strong><span className="program-metric-note">{amountChange === null ? `${formatCurrency(before.amountCents)} em ${previousLabel}` : <><span className="delta">{delta(amountChange)}%</span> vs. {previousLabel}</>}</span></div>

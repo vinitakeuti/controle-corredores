@@ -22,6 +22,8 @@
   .coupon-link-copy:focus-visible { outline-color: var(--accent); }
   .coupon-links-note { margin: 0; color: var(--on-dark-subtle); font-size: var(--text-xs); }
   .referral-coupon { margin: 0; }
+  /* Frase curta sob o cupom aplicado: até onde vai o desconto. */
+  .coupon-scope { display: block; margin-top: 2px; color: var(--text-secondary); font-size: var(--text-xs); font-weight: 400; }
   .coupon-code { padding: 2px 6px; font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.04em; background: var(--surface-sunken); border-radius: var(--radius); }
   .coupon-input { font-family: var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
   .coupon-input::placeholder { letter-spacing: 0; text-transform: none; }
@@ -42,7 +44,11 @@
   .program-rules-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
   .program-rules-list dt { color: var(--text-muted); font-size: var(--text-xs); }
   .program-rules-list dd { margin: 2px 0 0; font-weight: 700; }
-  .commission-rules-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+  .commission-rules-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px var(--space-3); }
+  /* Campos lado a lado dividem as linhas da grade (rótulo, campo, dica): ficam
+     alinhados mesmo quando um rótulo quebra em duas linhas. */
+  .field-row { row-gap: 6px; }
+  .field-row > .form-field, .commission-rules-grid > .form-field { grid-row: span 3; grid-template-rows: subgrid; }
   .commission-rule-summary { margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); color: var(--text); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius); font-size: var(--text-sm); font-weight: 600; }
   .commission-visibility { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-5); padding: var(--space-4) var(--space-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
   .commission-visibility .section-lead { margin: 2px 0 0; }

@@ -366,6 +366,7 @@ Diretos e firmes; texto curto em sans 600.
 - **Error:** borda carmim (`aria-invalid`), mensagem carmim com ícone.
 - **Disabled / readonly:** fundo `surface-raised`, texto `text-secondary`.
 - **Select:** chevron SVG desenhado no próprio CSS, sem aparência nativa.
+- **Campos lado a lado:** quando os rótulos podem ter tamanhos diferentes, a linha usa `.field-row` (ou a grade de comissão do programa): cada campo divide as linhas da grade por `subgrid`, então rótulo, campo e dica ficam na mesma altura mesmo se um rótulo quebrar.
 - **Checkbox e radio:** nativos, 20px, `accent-color: accent-strong`; o rótulo inteiro (`.check`) é o alvo de toque.
 
 ### Tabelas e listas

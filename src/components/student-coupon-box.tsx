@@ -14,7 +14,7 @@ export function StudentCouponBox({ appliedCode, discountPercent }: { appliedCode
   const [pending, setPending] = useState(false);
 
   if (appliedCode) {
-    return <p className="message student-note coupon-applied" data-tone="positive" role="status"><Icon name="ticket" /><span>Cupom <strong>{appliedCode}</strong> aplicado.{discountPercent ? ` Você tem ${discountPercent}% de desconto no primeiro pagamento.` : ""}</span></p>;
+    return <p className="message student-note coupon-applied" data-tone="positive" role="status"><Icon name="ticket" /><span>Cupom <strong>{appliedCode}</strong> aplicado.{discountPercent ? <small className="coupon-scope">{discountPercent}% de desconto sobre o 1º mês.</small> : null}</span></p>;
   }
 
   async function apply(event: FormEvent<HTMLFormElement>) {

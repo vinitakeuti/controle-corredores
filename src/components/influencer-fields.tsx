@@ -28,7 +28,7 @@ export function draftRuleSummary(draft: InfluencerDraft, program: ProgramDefault
   const typed = Number(draft.commissionPercent.replace(",", "."));
   const percent = draft.commissionPercent.trim() && Number.isFinite(typed) ? typed : program.percent;
   if ((!plan && !store) || percent === 0) return "Sem comissão: as vendas contam no ranking, mas não geram valor a repassar.";
-  const where = plan && store ? "no 1º pagamento do plano e nas compras da loja" : plan ? "só no 1º pagamento do plano" : "só nas compras da loja";
+  const where = plan && store ? "no valor total do plano e nas compras da loja" : plan ? "só no valor total do plano" : "só nas compras da loja";
   const follows = draft.plan === "program" && draft.store === "program" && !draft.commissionPercent.trim();
   return `${percentText(percent)} ${where}${follows ? " (segue o programa)" : ""}.`;
 }
@@ -62,7 +62,7 @@ export function InfluencerFields({ idPrefix, draft, onChange, program }: { idPre
     <fieldset className="plan-fieldset commission-rules">
       <legend className="form-label">Comissão</legend>
       <div className="commission-rules-grid">
-        {choice(`${idPrefix}-plan`, "No plano (1º pagamento)", draft.plan, program.plan, (plan) => set({ plan }))}
+        {choice(`${idPrefix}-plan`, "No plano (valor total)", draft.plan, program.plan, (plan) => set({ plan }))}
         {choice(`${idPrefix}-store`, "Na loja", draft.store, program.store, (store) => set({ store }))}
         <div className="form-field">
           <label htmlFor={`${idPrefix}-commission`}>Percentual (%)</label>
@@ -72,14 +72,14 @@ export function InfluencerFields({ idPrefix, draft, onChange, program }: { idPre
       </div>
       <p className="commission-rule-summary" aria-live="polite">{draftRuleSummary(draft, program)}</p>
     </fieldset>
-    <div className="form-grid">
+    <div className="form-grid field-row">
       <div className="form-field">
-        <label htmlFor={`${idPrefix}-discount`}>Desconto para quem usa o cupom (%) <span className="optional-tag">opcional</span></label>
+        <label htmlFor={`${idPrefix}-discount`}>Desconto do cupom (%) <span className="optional-tag">opcional</span></label>
         <input className="control" id={`${idPrefix}-discount`} type="number" min="0" max="50" step="1" inputMode="numeric" value={draft.discountPercent} onChange={(event) => set({ discountPercent: event.target.value })} placeholder="Sem desconto" aria-describedby={`${idPrefix}-discount-hint`} />
-        <p className="field-hint" id={`${idPrefix}-discount-hint`}>Normalmente vazio. Vale no 1º pagamento do plano e na loja.</p>
+        <p className="field-hint" id={`${idPrefix}-discount-hint`}>Normalmente vazio. No plano, vale sobre o 1º mês; na loja, sobre o pedido.</p>
       </div>
       {hasDiscount ? <div className="form-field">
-        <label htmlFor={`${idPrefix}-discount-until`}>Desconto válido até <span className="optional-tag">opcional</span></label>
+        <label htmlFor={`${idPrefix}-discount-until`}>Válido até <span className="optional-tag">opcional</span></label>
         <input className="control" id={`${idPrefix}-discount-until`} type="date" value={draft.discountUntil} onChange={(event) => set({ discountUntil: event.target.value })} aria-describedby={`${idPrefix}-discount-until-hint`} />
         <p className="field-hint" id={`${idPrefix}-discount-until-hint`}>Em branco: vale até alguém tirar o desconto.</p>
       </div> : null}

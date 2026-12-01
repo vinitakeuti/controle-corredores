@@ -35,7 +35,7 @@ export default async function ReferralSignupPage({ params }: { params: Promise<{
           : !plans.length ? <PageHeader context={{ label: "Planos indisponíveis" }} title="Estamos preparando os planos." lead="Tente de novo em instantes ou fale com a equipe da Pace Lab." />
           : <>
             <PageHeader context={{ label: `Indicação de ${shortName(influencer.user.name)} · ${influencerTypeLabel[influencer.type]}` }} title="Crie seu acesso." lead="Escolha seu plano, preencha seus dados e siga para o pagamento." />
-            <p className="message referral-coupon" data-tone="positive" role="status"><Icon name="ticket" /><span>Cupom <strong>{influencer.couponCode}</strong> aplicado.{discount ? ` Você ganha ${discount}% de desconto no primeiro pagamento${influencer.discountUntil ? ` (até ${formatShortDate(influencer.discountUntil)})` : ""}.` : ""}</span></p>
+            <p className="message referral-coupon" data-tone="positive" role="status"><Icon name="ticket" /><span>Cupom <strong>{influencer.couponCode}</strong> aplicado.{discount ? <small className="coupon-scope">{discount}% de desconto sobre o 1º mês{influencer.discountUntil ? `, até ${formatShortDate(influencer.discountUntil)}` : ""}.</small> : null}</span></p>
             <SelfSignupForm endpoint={`/api/checkout/referral/${encodeURIComponent(influencer.couponCode)}`} plans={signupPlanOptions(plans)} lockedCoupon={influencer.couponCode} />
           </>}
       </div>

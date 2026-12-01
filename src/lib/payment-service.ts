@@ -28,7 +28,7 @@ import {
 import { getActivePaymentProvider } from "@/lib/integration-directory";
 import { sendPaymentNotification } from "@/lib/email";
 import { periodMonths, subscriptionChargeCents, subscriptionCycleMonths } from "@/lib/plan-billing";
-import { discountedCents, firstPaymentDiscount, onPaymentPaid, onPaymentRefunded } from "@/lib/influencers";
+import { firstMonthDiscountCents, firstPaymentDiscount, onPaymentPaid, onPaymentRefunded } from "@/lib/influencers";
 import { prisma } from "@/lib/prisma";
 
 export type AppmaxPaymentMethod = "PIX" | "BOLETO" | "CARD";
@@ -226,7 +226,8 @@ export async function createPayment(input: CreatePaymentInput) {
     throw new PaymentServiceError("O valor desta cobrança não corresponde ao plano selecionado.", 409);
   }
   const couponDiscount = await firstPaymentDiscount(account.id);
-  const amountCents = couponDiscount ? discountedCents(fullAmountCents, couponDiscount.percent) : fullAmountCents;
+  // Desconto do cupom: sobre o valor de 1 mês do plano, no 1º pagamento (Pix manual ou à vista).
+  const amountCents = couponDiscount ? fullAmountCents - firstMonthDiscountCents(account.subscription.priceCents, couponDiscount.percent) : fullAmountCents;
   if (couponDiscount && input.automaticPix) {
     throw new PaymentServiceError("O desconto do cupom vale para um pagamento avulso. Escolha Pix, cartão ou boleto; a cobrança automática fica para as próximas mensalidades.", 409);
   }

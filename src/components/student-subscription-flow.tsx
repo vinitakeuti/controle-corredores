@@ -36,7 +36,7 @@ type Props = {
   specialCondition?: boolean;
   // O aluno acabou de escolher o plano (ex.: no QR de evento): começa no pagamento, mas pode voltar.
   startAtPayment?: boolean;
-  // Desconto do cupom de Expert/Creator: só no 1º pagamento e só em cobrança avulsa.
+  // Desconto do cupom de Expert/Creator: sobre o valor de 1 mês, no 1º pagamento e só em cobrança avulsa.
   coupon?: { code: string; percent: number } | null;
 };
 
@@ -97,7 +97,8 @@ export function StudentSubscriptionFlow({
   const selectedPriceCents = selectedPlan && selectedPlan.id === initialPlanId && customPriceCents !== null ? customPriceCents : selectedPlan?.priceCents ?? 0;
   const paymentMonths = manualMonthlyBilling ? 1 : selectedPlan ? periodMonths[selectedPlan.period] : 1;
   const fullChargeCents = selectedPriceCents * paymentMonths;
-  const chargeCents = coupon ? fullChargeCents - Math.round((fullChargeCents * coupon.percent) / 100) : fullChargeCents;
+  const couponCents = coupon ? Math.round((selectedPriceCents * coupon.percent) / 100) : 0;
+  const chargeCents = fullChargeCents - couponCents;
 
   function continueWithPlan(plan: Plan) {
     setSelectedPlan(plan);
@@ -127,9 +128,9 @@ export function StudentSubscriptionFlow({
         <dl className="summary-strip flow-summary">
           <div><dt>{manualMonthlyBilling ? "Cobrança mensal manual" : specialCondition ? "Condição especial" : customPriceCents !== null ? "Condição exclusiva" : "Plano escolhido"}</dt><dd>{planTitle(selectedPlan)}</dd></div>
           <div><dt>{manualMonthlyBilling ? "Cobrança a cada mês" : selectedPlan.period === "MONTHLY" ? "Pagamento à vista" : `${formatCurrency(selectedPriceCents)} por mês · até ${periodMonths[selectedPlan.period]}x no cartão`}</dt><dd className="summary-figure">{formatCurrency(chargeCents)}</dd></div>
-          {coupon ? <div><dt>Cupom {coupon.code}</dt><dd>{coupon.percent}% de desconto · de {formatCurrency(fullChargeCents)}</dd></div> : null}
+          {coupon ? <div><dt>Cupom {coupon.code}</dt><dd>−{formatCurrency(couponCents)}<small className="coupon-scope">{coupon.percent}% sobre o 1º mês</small></dd></div> : null}
         </dl>
-        {coupon ? <p className="field-hint">O desconto vale para este primeiro pagamento. Pix Automático e cobrança recorrente ficam disponíveis a partir da próxima mensalidade.</p> : null}
+        {coupon ? <p className="field-hint">Pix Automático e cobrança recorrente ficam para os próximos pagamentos.</p> : null}
         {choices.length ? <div className="pay-methods pay-methods-stacked" role="radiogroup" aria-label="Método de pagamento">
           {choices.map((choice) => <button className="method-option" type="button" role="radio" aria-checked={method === choice.id} key={choice.id} onClick={() => setMethod(choice.id)}><strong>{choice.title}</strong><span>{choice.description}</span></button>)}
         </div> : <div className="message" data-tone="warning"><Icon name="alert" /><div><strong>Nenhum método disponível</strong><p>Peça à assessoria para liberar uma forma de pagamento.</p></div></div>}
