@@ -9,6 +9,7 @@ export const emailTypeLabels = {
   PAYMENT_PAID: "Pagamento confirmado",
   PAYMENT_FAILED: "Falha no pagamento",
   DUE_TOMORROW: "Vencimento amanhã",
+  PAYMENT_OVERDUE: "Mensalidade em atraso",
 } as const;
 
 export type EmailType = keyof typeof emailTypeLabels;

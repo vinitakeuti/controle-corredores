@@ -1,16 +1,13 @@
 import nodemailer from "nodemailer";
-import { EmailLogStatus, Prisma, SubscriptionStatus } from "@prisma/client";
+import { EmailLogStatus, Prisma } from "@prisma/client";
 import { describeEmailFailure, recordEmailLog, type EmailType } from "@/lib/email-log";
 import { formatCurrency, formatDate, formatTime } from "@/lib/format";
 import { canonicalStudentAppUrl, managementAppUrl } from "@/lib/portal";
-import { subscriptionChargeCents } from "@/lib/plan-billing";
 import { prisma } from "@/lib/prisma";
 
-type EmailTemplate = "password-reset" | "payment-failed" | "payment-paid" | "due-tomorrow";
-type Message = { subject: string; html: string; text: string };
+export type EmailTemplate = "password-reset" | "payment-failed" | "payment-paid" | "due-tomorrow" | "payment-overdue";
+export type Message = { subject: string; html: string; text: string };
 type EmailLogContext = { type: EmailType; isTest?: boolean };
-
-const timeZone = "America/Maceio";
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character] ?? character);
@@ -124,11 +121,20 @@ function paymentFailedMessage(name: string, amountCents: number, planName: strin
   return { subject: "Não foi possível concluir seu pagamento · Pace Lab", html: emailLayout({ eyebrow: "Pagamento pendente", title: `Vamos resolver, ${greeting}.`, intro: "Não conseguimos confirmar sua cobrança. Você pode tentar novamente ou escolher outra forma de pagamento.", details, action: { label: "Ver opções de pagamento", href: studentUrl } }), text: `Não foi possível concluir seu pagamento.\nPlano: ${planName}\nValor da cobrança: ${formatCurrency(amountCents)}\nStatus: Pagamento não confirmado\nOpções de pagamento: ${studentUrl}` };
 }
 
-function dueTomorrowMessage(name: string, amountCents: number, planName: string, dueAt: Date): Message {
+export function dueTomorrowMessage(name: string, amountCents: number, planName: string, dueAt: Date): Message {
   const greeting = firstName(name);
   const details = [{ label: "Plano", value: planName }, { label: "Vencimento", value: `Amanhã, ${textDate(dueAt)}` }, { label: "Valor da mensalidade", value: formatCurrency(amountCents) }];
   const studentUrl = `${canonicalStudentAppUrl()}/aluno`;
   return { subject: "Sua mensalidade vence amanhã · Pace Lab", html: emailLayout({ eyebrow: "Lembrete de mensalidade", title: `Seu próximo passo, ${greeting}.`, intro: "Sua mensalidade vence amanhã. Deixe o pagamento preparado para seguir treinando sem interrupções.", details, action: { label: "Abrir pagamentos", href: studentUrl } }), text: `Sua mensalidade vence amanhã.\nPlano: ${planName}\nVencimento: Amanhã, ${textDate(dueAt)}\nValor da mensalidade: ${formatCurrency(amountCents)}\nPagamentos: ${studentUrl}` };
+}
+
+export function paymentOverdueMessage(name: string, amountCents: number, planName: string, dueAt: Date): Message {
+  const greeting = firstName(name);
+  const dueDate = textDate(dueAt);
+  const details = [{ label: "Plano", value: planName }, { label: "Vencimento", value: dueDate }, { label: "Valor da mensalidade", value: formatCurrency(amountCents) }];
+  const studentUrl = `${canonicalStudentAppUrl()}/aluno`;
+  const note = "Se você já pagou, desconsidere esta mensagem. Pelo Pix Automático ou cartão recorrente, a confirmação pode levar alguns dias.";
+  return { subject: "Sua mensalidade está pendente · Pace Lab", html: emailLayout({ eyebrow: "Mensalidade pendente", title: `Olá, ${greeting}.`, intro: `A mensalidade que venceu em ${dueDate} ainda não foi confirmada. Você pode fazer o pagamento pela área do aluno.`, details, action: { label: "Ver opções de pagamento", href: studentUrl }, note }), text: `Olá, ${greeting}.\n\nA mensalidade que venceu em ${dueDate} ainda não foi confirmada.\nPlano: ${planName}\nVencimento: ${dueDate}\nValor da mensalidade: ${formatCurrency(amountCents)}\nOpções de pagamento: ${studentUrl}\n\n${note}` };
 }
 
 async function sendTracked({ dedupeKey, type, userId, recipient, message }: { dedupeKey: string; type: EmailType; userId: string; recipient: string; message: Message }) {
@@ -161,36 +167,10 @@ export async function sendPaymentNotification(paymentId: string, type: "paid" | 
   return sendTracked({ dedupeKey: `payment:${payment.id}:${type}`, type: type === "paid" ? "PAYMENT_PAID" : "PAYMENT_FAILED", userId: payment.userId, recipient: payment.user.email, message });
 }
 
-function dateInMaceio(date: Date) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-}
-
-export async function sendDueTomorrowReminders() {
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const dateKey = dateInMaceio(tomorrow);
-  const scheduledFor = new Date(`${dateKey}T12:00:00.000Z`);
-  const subscriptions = await prisma.subscription.findMany({ where: { status: SubscriptionStatus.ACTIVE, nextBillingAt: { not: null }, user: { is: { active: true } } }, include: { user: { select: { id: true, name: true, email: true } } } });
-  let sent = 0;
-  for (const subscription of subscriptions) {
-    if (!subscription.nextBillingAt || dateInMaceio(subscription.nextBillingAt) !== dateKey) continue;
-    const reminder = await prisma.renewalReminder.upsert({ where: { userId_type_scheduledFor: { userId: subscription.userId, type: "UPCOMING", scheduledFor } }, update: {}, create: { userId: subscription.userId, type: "UPCOMING", scheduledFor } });
-    if (reminder.sentAt) continue;
-    try {
-      await sendMessage(subscription.user.email, dueTomorrowMessage(subscription.user.name, subscriptionChargeCents(subscription.priceCents, subscription.billingPeriod, subscription.manualMonthlyBilling), subscription.planName, subscription.nextBillingAt), { type: "DUE_TOMORROW" });
-      await prisma.renewalReminder.update({ where: { id: reminder.id }, data: { sentAt: new Date() } });
-      sent += 1;
-    } catch (error) {
-      console.error("due tomorrow email failed", { userId: subscription.userId, error });
-    }
-  }
-  return { checked: subscriptions.length, sent };
-}
-
-const previewTypes: Record<EmailTemplate, EmailType> = { "password-reset": "PASSWORD_RESET", "payment-failed": "PAYMENT_FAILED", "payment-paid": "PAYMENT_PAID", "due-tomorrow": "DUE_TOMORROW" };
+const previewTypes: Record<EmailTemplate, EmailType> = { "password-reset": "PASSWORD_RESET", "payment-failed": "PAYMENT_FAILED", "payment-paid": "PAYMENT_PAID", "due-tomorrow": "DUE_TOMORROW", "payment-overdue": "PAYMENT_OVERDUE" };
 
 export async function sendEmailPreview(type: EmailTemplate, recipient: string) {
   const appUrl = managementAppUrl();
-  const message = type === "password-reset" ? passwordResetMessage("Maria Corredora", `${appUrl}/redefinir-senha/visualizacao`) : type === "payment-paid" ? paymentPaidMessage("Maria Corredora", 15000, "Fortalecimento · Trimestral", new Date()) : type === "payment-failed" ? paymentFailedMessage("Maria Corredora", 15000, "Fortalecimento · Trimestral") : dueTomorrowMessage("Maria Corredora", 15000, "Fortalecimento · Trimestral", new Date(Date.now() + 24 * 60 * 60 * 1000));
+  const message = type === "password-reset" ? passwordResetMessage("Maria Corredora", `${appUrl}/redefinir-senha/visualizacao`) : type === "payment-paid" ? paymentPaidMessage("Maria Corredora", 15000, "Fortalecimento · Trimestral", new Date()) : type === "payment-failed" ? paymentFailedMessage("Maria Corredora", 15000, "Fortalecimento · Trimestral") : type === "payment-overdue" ? paymentOverdueMessage("Maria Corredora", 15000, "Fortalecimento · Trimestral", new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)) : dueTomorrowMessage("Maria Corredora", 15000, "Fortalecimento · Trimestral", new Date(Date.now() + 24 * 60 * 60 * 1000));
   await sendMessage(recipient, message, { type: previewTypes[type], isTest: true });
 }

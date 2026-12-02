@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { sendEmailPreview } from "@/lib/email";
 import { isSameOrigin, noStoreHeaders } from "@/lib/security";
 
-const types = ["password-reset", "payment-failed", "payment-paid", "due-tomorrow"] as const;
+const types = ["password-reset", "payment-failed", "payment-paid", "due-tomorrow", "payment-overdue"] as const;
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "Origem inválida" }, { status: 403, headers: noStoreHeaders() });

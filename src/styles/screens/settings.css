@@ -49,6 +49,11 @@
   .email-test .section-head { margin-bottom: 0; }
   .email-preview-form { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: end; gap: var(--space-3); }
   .email-reminders { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--line-soft); }
+  .email-reminders-copy { display: grid; gap: var(--space-1); flex: 1 1 360px; max-width: 72ch; }
+  .email-reminders-copy strong { font-size: var(--text-sm); font-weight: 600; }
+  .email-reminders-copy p { margin: 0; color: var(--text-muted); font-size: var(--text-xs); line-height: 1.5; }
+  .email-reminders-copy .email-reminders-last { color: var(--text-secondary); }
+  .email-reminders-copy .email-reminders-last[data-tone="warning"] { color: var(--warning-strong); }
   .email-log-filter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: var(--space-3); margin-bottom: var(--space-5); }
   .email-log-summary { margin-bottom: var(--space-5); }
   .email-type-summary { margin-bottom: var(--space-5); }

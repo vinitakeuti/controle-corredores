@@ -45,15 +45,16 @@ APP_URL=https://gestao.pacelabcoaching.com
 EMAIL_CRON_SECRET=chave-aleatoria-longa
 ```
 
-Depois de reiniciar o serviço, abra `Administração > Integrações > E-mails da Pace Lab` para enviar testes dos quatro modelos: redefinição de senha, pagamento falho, pagamento confirmado e lembrete de vencimento.
+Depois de reiniciar o serviço, abra `Administração > Configurações > E-mails` para enviar testes dos modelos: redefinição de senha, pagamento falho, pagamento confirmado, lembrete de vencimento e mensalidade em atraso.
 
-Para os lembretes de vencimento funcionarem automaticamente, crie uma tarefa diária às 09:00 (horário de Maceió) no agendador do EasyPanel que faça uma requisição GET para:
+Os lembretes de cobrança rodam sozinhos, sem configurar nada no EasyPanel: o processo que inicia o servidor (`scripts/start-container.mjs` ou `npm start`) chama a verificação a cada hora, das 09h às 20h de Maceió. Ela envia:
 
-```text
-https://gestao.pacelabcoaching.com/api/cron/email-reminders
-```
+- **Vencimento amanhã:** para assinaturas ativas que vencem no dia seguinte.
+- **Mensalidade em atraso:** a partir do dia seguinte ao vencimento (3 dias para Pix Automático e cartão recorrente, que podem demorar a confirmar), para vencimentos de até 10 dias atrás. Cortesias, contas inativas e assinaturas canceladas ficam de fora.
 
-com o header `Authorization: Bearer SEU_EMAIL_CRON_SECRET`. A rota é protegida pelo segredo e evita duplicar o aviso para o mesmo aluno e vencimento.
+Cada aviso vale uma vez por aluno e vencimento. Se o envio falhar, a verificação tenta de novo na hora seguinte, até 3 vezes. A tela de e-mails mostra a última verificação e avisa se a automática parou de rodar. Para desligar, use `EMAIL_REMINDERS_AUTOMATIC=false`.
+
+Um cron externo continua opcional: uma requisição GET para `https://gestao.pacelabcoaching.com/api/cron/email-reminders` com o header `Authorization: Bearer SEU_EMAIL_CRON_SECRET`. Sem `EMAIL_CRON_SECRET`, o servidor gera um segredo próprio a cada início, usado só pelo agendador interno.
 
 As proteções iniciais incluem rate limit de login em memória, comparação de senha contra hash dummy para reduzir enumeração por tempo, tokens de sessão armazenados apenas como HMAC no banco, validação de origem em POSTs, headers de segurança, respostas sem cache em autenticação/pagamentos e container sem root. Para múltiplas réplicas, substitua o rate limit em memória por Redis ou outro armazenamento compartilhado.
 

@@ -47,6 +47,7 @@ enum PlanPeriod {
 enum ReminderType {
   UPCOMING
   DUE_TODAY
+  OVERDUE
 }
 
 enum PaymentLinkStatus {
@@ -389,11 +390,29 @@ model RenewalReminder {
   type         ReminderType
   scheduledFor DateTime
   sentAt       DateTime?
+  // Tentativas de envio e trava curta para duas verificações simultâneas não mandarem o mesmo aviso.
+  attempts     Int          @default(0)
+  claimedAt    DateTime?
   createdAt    DateTime     @default(now())
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, type, scheduledFor])
   @@index([scheduledFor, sentAt])
+}
+
+// Cada execução da verificação de lembretes (automática, manual ou por cron externo).
+model ScheduledTaskRun {
+  id         String    @id @default(cuid())
+  task       String
+  trigger    String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  checked    Int       @default(0)
+  sent       Int       @default(0)
+  failed     Int       @default(0)
+  error      String?
+
+  @@index([task, startedAt])
 }
 
 model PasswordResetToken {

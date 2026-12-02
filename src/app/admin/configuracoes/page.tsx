@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireRole } from "@/lib/auth";
 import { getEmailConfiguration } from "@/lib/email";
 import { getEmailLogReport } from "@/lib/email-log";
+import { getBillingReminderStatus } from "@/lib/billing-reminders";
 import { getAiSettingsSummary } from "@/lib/ai/settings";
 import { getAiUsageReport } from "@/lib/ai/usage";
 import { prisma } from "@/lib/prisma";
@@ -41,8 +42,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   if (section === "emails") {
     const email = getEmailConfiguration();
-    const report = await getEmailLogReport({ month: params.emailMonth, status: params.emailStatus, type: params.emailType, page: params.emailPage });
-    return <AppShell user={user} current="settings"><PageHeader context={{ label: "Administração" }} title="Configurações." lead="Teste os modelos e acompanhe cada e-mail disparado pela Pace Lab." />{tabs}<EmailTestingPanel initialRecipient={user.email} configured={email.configured} host={email.host} /><EmailLogPanel report={report} /></AppShell>;
+    const [report, reminders] = await Promise.all([getEmailLogReport({ month: params.emailMonth, status: params.emailStatus, type: params.emailType, page: params.emailPage }), getBillingReminderStatus()]);
+    return <AppShell user={user} current="settings"><PageHeader context={{ label: "Administração" }} title="Configurações." lead="Teste os modelos e acompanhe cada e-mail disparado pela Pace Lab." />{tabs}<EmailTestingPanel initialRecipient={user.email} configured={email.configured} host={email.host} reminders={reminders} /><EmailLogPanel report={report} /></AppShell>;
   }
 
   const collaborators = await prisma.user.findMany({ where: { role: { in: [UserRole.ADMIN, UserRole.MANAGER, UserRole.OPERATOR] } }, select: { id: true, name: true, email: true, role: true, active: true, joinedAt: true, commissionRateBps: true, managerPermissions: true, passwordResetLinkAccess: true }, orderBy: [{ role: "asc" }, { name: "asc" }] });

@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { prepareBillingReminderScheduler } from "./billing-reminder-scheduler.mjs";
 
 function requiredProductionSecret(name) {
   const value = process.env[name]?.trim();
@@ -40,11 +41,14 @@ if (migrationExitCode !== 0) {
   process.exit(migrationExitCode);
 }
 
+const startBillingReminders = prepareBillingReminderScheduler(process.env);
+
 const server = spawn(process.execPath, ["server.js"], {
   cwd: process.cwd(),
   env: { ...process.env, HOSTNAME: "0.0.0.0" },
   stdio: "inherit",
 });
+startBillingReminders(process.env.PORT || "3000");
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.on(signal, () => server.kill(signal));
