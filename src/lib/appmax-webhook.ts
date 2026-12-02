@@ -4,8 +4,9 @@ import {
   PaymentStatus,
   SubscriptionStatus,
 } from "@prisma/client";
-import { synchronizeAppmaxOrder } from "@/lib/payment-service";
+import { extendFrozenPlan, synchronizeAppmaxOrder } from "@/lib/payment-service";
 import { subscriptionChargeCents, subscriptionCycleMonths } from "@/lib/plan-billing";
+import { appmaxSubscriptionCanceledByFreeze } from "@/lib/plan-freeze";
 import { prisma } from "@/lib/prisma";
 
 function addMonths(date: Date, count = 1) {
@@ -75,6 +76,60 @@ export async function processAppmaxGatewayEvent(eventId: string) {
     }
 
     const occurredAt = event.occurredAt ?? new Date();
+    const cycleMonths = subscriptionCycleMonths(subscription.billingPeriod, subscription.manualMonthlyBilling);
+
+    // Plano congelado, ou aviso sobre a recorrência que o congelamento cancelou: a Appmax não
+    // pode religar a recorrência, pôr o plano em atraso nem cancelá-lo. Uma cobrança que ainda
+    // tenha passado fica registrada; com o plano congelado, soma o ciclo aos dias guardados.
+    const canceledByFreeze = await appmaxSubscriptionCanceledByFreeze(subscription.id, event.providerSubscriptionId);
+    if (subscription.frozenAt || canceledByFreeze) {
+      if (event.eventName !== "subscription_charge_success") {
+        await prisma.gatewayEvent.update({
+          where: { id: event.id },
+          data: { status: GatewayEventStatus.IGNORED, processedAt: new Date(), error: subscription.frozenAt ? "Plano congelado" : "Recorrência cancelada no congelamento" },
+        });
+        return;
+      }
+      const expectedAmountCents = subscriptionChargeCents(subscription.priceCents, subscription.billingPeriod, subscription.manualMonthlyBilling);
+      const amountCents = event.amountCents ?? expectedAmountCents;
+      if (amountCents !== expectedAmountCents) {
+        throw new Error("Recurring charge amount does not match the subscription");
+      }
+      const method = subscription.recurringMethod ?? subscription.payments[0]?.method ?? PaymentMethod.CARD;
+      await prisma.$transaction(async (transaction) => {
+        await transaction.payment.upsert({
+          where: { requestKey: `appmax:${event.eventKey}` },
+          update: {},
+          create: {
+            userId: subscription.userId,
+            subscriptionId: subscription.id,
+            requestKey: `appmax:${event.eventKey}`,
+            amountCents,
+            method,
+            status: PaymentStatus.PAID,
+            dueAt: occurredAt,
+            paidAt: occurredAt,
+            recurringRequested: true,
+            providerPaymentId: event.eventKey,
+            providerStatus: event.eventName,
+          },
+        });
+        if (subscription.frozenAt) {
+          await extendFrozenPlan(transaction, subscription.id, cycleMonths);
+        } else {
+          await transaction.subscription.updateMany({
+            where: { id: subscription.id, frozenAt: null, status: { not: SubscriptionStatus.CANCELED }, user: { is: { active: true } } },
+            data: { status: SubscriptionStatus.ACTIVE, nextBillingAt: addMonths(occurredAt, cycleMonths) },
+          });
+        }
+      });
+      await prisma.gatewayEvent.update({
+        where: { id: event.id },
+        data: { status: GatewayEventStatus.PROCESSED, processedAt: new Date(), error: null },
+      });
+      return;
+    }
+
     if (event.eventName === "subscription_created") {
       await prisma.subscription.updateMany({
         where: { id: subscription.id, status: { not: SubscriptionStatus.CANCELED }, user: { is: { active: true } } },

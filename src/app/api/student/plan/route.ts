@@ -21,6 +21,7 @@ export async function PATCH(request: Request) {
     ]);
     if (!plan || !subscription) return NextResponse.json({ error: "Plano ou assinatura não encontrados." }, { status: 404, headers: noStoreHeaders() });
     if (subscription.isCourtesy) return NextResponse.json({ error: "Sua cortesia está ativa. Fale com a Pace Lab caso precise alterar o plano." }, { status: 409, headers: noStoreHeaders() });
+    if (subscription.frozenAt) return NextResponse.json({ error: "Seu plano está congelado. Fale com a Pace Lab caso precise alterar o plano." }, { status: 409, headers: noStoreHeaders() });
     if (subscription.plan?.isHidden && subscription.planId !== plan.id) return NextResponse.json({ error: "Seu plano é uma condição especial da Pace Lab. Fale com a equipe para trocar." }, { status: 409, headers: noStoreHeaders() });
     const termsChanged = subscription.priceCents !== plan.priceCents
       || subscription.billingPeriod !== plan.period

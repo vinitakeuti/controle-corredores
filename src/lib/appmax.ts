@@ -398,6 +398,18 @@ export type AppmaxOrderSnapshot = {
   paymentId: string | null;
 };
 
+/**
+ * Cancela de forma definitiva uma assinatura recorrente na Appmax: nenhuma nova cobrança é gerada.
+ * PATCH /v1/subscriptions/{id}/cancel (docs.appmax.com.br, "Cancelar assinatura").
+ * Funciona mesmo que a Appmax não seja mais o gateway ativo, para encerrar recorrências antigas.
+ */
+export async function cancelAppmaxSubscription(subscriptionId: string, reason: string) {
+  await appmaxRequest(`/v1/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, {
+    method: "PATCH",
+    body: jsonBody({ reason: reason.slice(0, 200) }),
+  }, true, false);
+}
+
 export async function getAppmaxOrder(orderId: string): Promise<AppmaxOrderSnapshot> {
   const payload = await appmaxRequest(`/v1/orders/${encodeURIComponent(orderId)}`, {}, true, false);
   const id = firstString(payload, [["data", "order", "id"]]);

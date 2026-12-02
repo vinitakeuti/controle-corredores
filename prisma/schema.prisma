@@ -158,6 +158,7 @@ model User {
   subscription              Subscription?
   payments                  Payment[]
   renewalReminders          RenewalReminder[]
+  planFreezes               PlanFreeze[]
   passwordResetTokens       PasswordResetToken[]
   emailDeliveries           EmailDelivery[]
   paymentLinks              PaymentLink[]        @relation("PaymentLinkStudent")
@@ -171,6 +172,8 @@ model User {
   commissionRateBps         Int                  @default(0)
   managerPermissions        Json?
   passwordResetLinkAccess   Boolean              @default(false)
+  // Operadores só congelam planos com esta permissão; administradores e gerentes sempre podem.
+  planFreezeAccess          Boolean              @default(false)
   assistantWhatsapp         String?              @unique
   financialEntries          FinancialEntry[]     @relation("FinancialEntryCreator")
   aiConversations           AiConversation[]
@@ -315,11 +318,14 @@ model Subscription {
   allowedMethods              PaymentMethod[]    @default([PIX, CARD, BOLETO])
   recurringEnabled            Boolean            @default(false)
   recurringMethod             PaymentMethod?
+  // Preenchido enquanto o plano está congelado (início do congelamento). O vencimento fica guardado em PlanFreeze.
+  frozenAt                    DateTime?
   createdAt                   DateTime           @default(now())
   updatedAt                   DateTime           @updatedAt
   user                        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan                        Plan?              @relation(fields: [planId], references: [id], onDelete: SetNull)
   payments                    Payment[]
+  freezes                     PlanFreeze[]
 
   @@index([status])
   @@index([nextBillingAt])
@@ -621,10 +627,10 @@ model MarketingSettings {
   planCommissionEnabled  Boolean   @default(true)
   storeCommissionEnabled Boolean   @default(true)
   defaultCommissionBps   Int       @default(1000)
-  storeSyncedAt  DateTime?
-  updatedById    String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  storeSyncedAt          DateTime?
+  updatedById            String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 }
 
 model BillingSettings {
@@ -787,4 +793,35 @@ model WhatsAppSettings {
   updatedById         String?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
+}
+
+// Congelamento do plano (lesão ou outra intercorrência). Enquanto vale, o vencimento sai da
+// assinatura e fica guardado aqui; na volta, ele avança o mesmo número de dias que o plano ficou parado.
+model PlanFreeze {
+  id                  String       @id @default(cuid())
+  subscriptionId      String
+  userId              String
+  // Dias no fuso de Maceió, gravados à meia-noite local (03:00 UTC).
+  startsOn            DateTime
+  expectedEndOn       DateTime?
+  // Quando começou a valer. Vazio enquanto está só agendado.
+  appliedAt           DateTime?
+  // Vencimento guardado ao começar; avança se um pagamento for confirmado durante o congelamento.
+  pausedBillingAt     DateTime?
+  endedOn             DateTime?
+  resumedBillingAt    DateTime?
+  canceledAt          DateTime?
+  reason              String?
+  // Cobranças automáticas canceladas por este congelamento: "asaas-pix:<id>", "appmax-card:<id>" ou "appmax-pix:<id>".
+  canceledRecurrences String[]     @default([])
+  createdByName       String
+  endedByName         String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  subscription        Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId, createdAt])
+  @@index([startsOn, appliedAt])
+  @@index([expectedEndOn, endedOn])
 }

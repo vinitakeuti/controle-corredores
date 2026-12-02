@@ -1,6 +1,8 @@
 import { Prisma, ReminderType, SubscriptionStatus, UserRole } from "@prisma/client";
 import type { EmailType } from "@/lib/email-log";
 import { dueTomorrowMessage, getEmailConfiguration, paymentOverdueMessage, sendMessage, type Message } from "@/lib/email";
+import { dateKeyInMaceio, daysBetween, shiftDateKey, startOfDateKey } from "@/lib/maceio-date";
+import { processDuePlanFreezes } from "@/lib/plan-freeze";
 import { subscriptionChargeCents } from "@/lib/plan-billing";
 import { prisma } from "@/lib/prisma";
 
@@ -25,23 +27,6 @@ const OVERDUE_WINDOW_DAYS = 10;
 const MAX_ATTEMPTS = 3;
 const CLAIM_TTL_MS = 15 * 60 * 1000;
 const RUN_HISTORY_DAYS = 90;
-
-function dateKeyInMaceio(date: Date) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Maceio", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-}
-
-function shiftDateKey(key: string, days: number) {
-  return new Date(Date.parse(`${key}T00:00:00.000Z`) + days * DAY_MS).toISOString().slice(0, 10);
-}
-
-function daysBetween(fromKey: string, toKey: string) {
-  return Math.round((Date.parse(`${toKey}T00:00:00.000Z`) - Date.parse(`${fromKey}T00:00:00.000Z`)) / DAY_MS);
-}
-
-// Maceió fica em UTC-03:00 o ano todo: o dia local começa às 03:00 UTC.
-function startOfDateKey(key: string) {
-  return new Date(`${key}T03:00:00.000Z`);
-}
 
 type Outcome = "sent" | "failed" | "skipped";
 
@@ -121,6 +106,13 @@ export type BillingReminderResult = Awaited<ReturnType<typeof sendBillingReminde
 /** Executa a verificação e registra quando rodou, quem disparou e quantos e-mails saíram. */
 export async function runBillingReminderTask(trigger: ReminderTrigger) {
   const run = await prisma.scheduledTaskRun.create({ data: { task: BILLING_REMINDER_TASK, trigger } });
+  // Congelamentos primeiro: quem começa hoje não recebe lembrete; quem volta hoje já entra na conta.
+  // Não depende do SMTP.
+  const freezes = await processDuePlanFreezes().catch((error) => {
+    console.error("plan freeze schedule failed", error);
+    return null;
+  });
+  if (freezes && (freezes.started || freezes.ended || freezes.canceled || freezes.failed)) console.log("[congelamentos]", freezes);
   // Histórico curto: cada execução automática gera uma linha por hora no horário comercial.
   await prisma.scheduledTaskRun.deleteMany({ where: { task: BILLING_REMINDER_TASK, startedAt: { lt: new Date(Date.now() - RUN_HISTORY_DAYS * DAY_MS) } } }).catch(() => undefined);
   if (!getEmailConfiguration().configured) {

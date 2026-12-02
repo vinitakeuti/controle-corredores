@@ -21,6 +21,7 @@ export type SessionUser = {
   tutorialSeenAt: Date | null;
   managerPermissions: unknown;
   passwordResetLinkAccess: boolean;
+  planFreezeAccess: boolean;
   // Expert ou Creator (aluno ou parceiro): libera o portal do programa. Pausado
   // continua vendo histórico e repasses; só o cupom deixa de valer.
   influencer: { id: string; type: InfluencerType; active: boolean } | null;
@@ -120,6 +121,7 @@ export async function getCurrentUser(options: SessionAccess = {}): Promise<Sessi
     tutorialSeenAt: session.user.tutorialSeenAt,
     managerPermissions: session.user.managerPermissions,
     passwordResetLinkAccess: session.user.passwordResetLinkAccess,
+    planFreezeAccess: session.user.planFreezeAccess,
     influencer: session.user.influencer ? { id: session.user.influencer.id, type: session.user.influencer.type, active: session.user.influencer.active } : null,
   };
 }

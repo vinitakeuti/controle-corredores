@@ -46,6 +46,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     return <AppShell user={user} current="settings"><PageHeader context={{ label: "Administração" }} title="Configurações." lead="Teste os modelos e acompanhe cada e-mail disparado pela Pace Lab." />{tabs}<EmailTestingPanel initialRecipient={user.email} configured={email.configured} host={email.host} reminders={reminders} /><EmailLogPanel report={report} /></AppShell>;
   }
 
-  const collaborators = await prisma.user.findMany({ where: { role: { in: [UserRole.ADMIN, UserRole.MANAGER, UserRole.OPERATOR] } }, select: { id: true, name: true, email: true, role: true, active: true, joinedAt: true, commissionRateBps: true, managerPermissions: true, passwordResetLinkAccess: true }, orderBy: [{ role: "asc" }, { name: "asc" }] });
+  const collaborators = await prisma.user.findMany({ where: { role: { in: [UserRole.ADMIN, UserRole.MANAGER, UserRole.OPERATOR] } }, select: { id: true, name: true, email: true, role: true, active: true, joinedAt: true, commissionRateBps: true, managerPermissions: true, passwordResetLinkAccess: true, planFreezeAccess: true }, orderBy: [{ role: "asc" }, { name: "asc" }] });
   return <AppShell user={user} current="settings"><PageHeader context={{ label: "Administração" }} title="Configurações." lead="Gerencie os acessos da equipe Pace Lab." />{tabs}<CollaboratorsManager currentAdminId={user.id} initialCollaborators={collaborators.map((collaborator) => ({ ...collaborator, role: collaborator.role as "ADMIN" | "MANAGER" | "OPERATOR" }))} /></AppShell>;
 }

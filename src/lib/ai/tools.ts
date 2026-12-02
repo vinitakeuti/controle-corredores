@@ -170,18 +170,19 @@ const tools: AssistantTool[] = [
       const { year, month } = maceioDateParts();
       const now = new Date();
       const activeStudent = { role: UserRole.STUDENT, active: true };
-      const [active, inactive, onTime, overdue, awaiting, courtesy, newThisMonth] = await Promise.all([
+      const [active, inactive, onTime, overdue, awaiting, courtesy, newThisMonth, frozen] = await Promise.all([
         prisma.user.count({ where: { role: UserRole.STUDENT, active: true } }),
         prisma.user.count({ where: { role: UserRole.STUDENT, active: false } }),
-        prisma.user.count({ where: { ...activeStudent, subscription: { is: { status: SubscriptionStatus.ACTIVE, OR: [{ nextBillingAt: null }, { nextBillingAt: { gte: now } }] } } } }),
+        prisma.user.count({ where: { ...activeStudent, subscription: { is: { status: SubscriptionStatus.ACTIVE, frozenAt: null, OR: [{ nextBillingAt: null }, { nextBillingAt: { gte: now } }] } } } }),
         prisma.user.count({ where: { ...activeStudent, subscription: { is: { OR: [{ status: SubscriptionStatus.PAST_DUE }, { nextBillingAt: { lt: now } }] } } } }),
         prisma.user.count({ where: { ...activeStudent, subscription: { is: { status: SubscriptionStatus.INCOMPLETE } } } }),
         prisma.user.count({ where: { ...activeStudent, subscription: { is: { isCourtesy: true } } } }),
         prisma.user.count({ where: { role: UserRole.STUDENT, joinedAt: { gte: maceioDayStart(year, month, 1) } } }),
+        prisma.user.count({ where: { ...activeStudent, subscription: { is: { frozenAt: { not: null } } } } }),
       ]);
       return {
         contasAtivas: active, contasInativas: inactive, novosNoMes: newThisMonth,
-        assinaturasDeContasAtivas: { emDia: onTime, emAtraso: overdue, aguardandoPagamento: awaiting, cortesias: courtesy },
+        assinaturasDeContasAtivas: { emDia: onTime, emAtraso: overdue, aguardandoPagamento: awaiting, cortesias: courtesy, congelados: frozen },
         observacao: "Mesmos números de Analisar dados: em atraso inclui assinaturas ativas com vencimento já passado.",
       };
     },

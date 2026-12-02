@@ -14,3 +14,10 @@ export function canGeneratePasswordResetLink(user: { role: string; managerPermis
   if (!canAccessFeature(user, "students")) return false;
   return user.role === "ADMIN" || user.passwordResetLinkAccess;
 }
+
+// Congelar o plano de um aluno: administradores e gerentes com a área Alunos sempre podem;
+// operadores só com a permissão marcada em Configurações > Equipe.
+export function canFreezePlan(user: { role: string; managerPermissions: unknown; planFreezeAccess: boolean }) {
+  if (!canAccessFeature(user, "students")) return false;
+  return user.role === "ADMIN" || user.role === "MANAGER" || user.planFreezeAccess;
+}

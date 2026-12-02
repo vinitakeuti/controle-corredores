@@ -52,9 +52,21 @@ Os lembretes de cobrança rodam sozinhos, sem configurar nada no EasyPanel: o pr
 - **Vencimento amanhã:** para assinaturas ativas que vencem no dia seguinte.
 - **Mensalidade em atraso:** a partir do dia seguinte ao vencimento (3 dias para Pix Automático e cartão recorrente, que podem demorar a confirmar), para vencimentos de até 10 dias atrás. Cortesias, contas inativas e assinaturas canceladas ficam de fora.
 
-Cada aviso vale uma vez por aluno e vencimento. Se o envio falhar, a verificação tenta de novo na hora seguinte, até 3 vezes. A tela de e-mails mostra a última verificação e avisa se a automática parou de rodar. Para desligar, use `EMAIL_REMINDERS_AUTOMATIC=false`.
+Cada aviso vale uma vez por aluno e vencimento. Se o envio falhar, a verificação tenta de novo na hora seguinte, até 3 vezes. A tela de e-mails mostra a última verificação e avisa se a automática parou de rodar. Para desligar, use `EMAIL_REMINDERS_AUTOMATIC=false`. Isso também desliga o início e o fim automáticos dos congelamentos (veja abaixo); nesse caso, eles só avançam pelo botão "Verificar agora" ou pelo cron externo.
 
 Um cron externo continua opcional: uma requisição GET para `https://gestao.pacelabcoaching.com/api/cron/email-reminders` com o header `Authorization: Bearer SEU_EMAIL_CRON_SECRET`. Sem `EMAIL_CRON_SECRET`, o servidor gera um segredo próprio a cada início, usado só pelo agendador interno.
+
+## Congelamento do plano
+
+Quando o aluno não pode treinar (lesão ou outra intercorrência), o plano pode ser congelado no perfil do aluno, na seção "Congelamento do plano". Administradores e gerentes com a área Alunos podem congelar sempre; operadores só quando a opção "Congelar planos de alunos" estiver marcada em `Configurações > Equipe`.
+
+- **Início:** hoje, até 60 dias atrás ou até 90 dias à frente. Uma data futura fica agendada e começa sozinha no dia.
+- **Dias restantes:** a tela mostra quantos dias do período pago sobram a partir do início. Esses dias ficam guardados.
+- **Volta:** a previsão de volta é opcional. Com data, o plano descongela sozinho nesse dia. Sem data, alguém clica em "Descongelar" e informa o dia da volta. O novo vencimento é o dia da volta mais os dias guardados.
+- **Durante o congelamento:** o aluno mantém o acesso e vê um aviso na área dele. Não há cobrança, lembrete de vencimento nem aviso de atraso. As cobranças automáticas são canceladas no gateway ao congelar: o Pix Automático no Asaas e a recorrência da Appmax (cartão ou Pix). Se o gateway recusar o cancelamento, nada é alterado. Na volta, o aluno paga ou autoriza de novo pela área dele. Um pagamento que já estava em andamento e é confirmado no período soma um ciclo aos dias guardados. Avisos da Appmax que chegarem com o plano congelado não religam a recorrência, não põem o plano em atraso nem o cancelam.
+- **Inativar o aluno** encerra o congelamento.
+
+O início e o fim automáticos rodam na mesma verificação horária dos lembretes de cobrança.
 
 As proteções iniciais incluem rate limit de login em memória, comparação de senha contra hash dummy para reduzir enumeração por tempo, tokens de sessão armazenados apenas como HMAC no banco, validação de origem em POSTs, headers de segurança, respostas sem cache em autenticação/pagamentos e container sem root. Para múltiplas réplicas, substitua o rate limit em memória por Redis ou outro armazenamento compartilhado.
 

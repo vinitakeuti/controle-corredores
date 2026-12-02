@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { PaymentLinkStatus, PaymentMethod, SubscriptionStatus, UserRole } from "@prisma/client";
 import { cancelAsaasAutomaticPixAuthorization } from "@/lib/asaas";
+import { closeOpenPlanFreezes } from "@/lib/plan-freeze";
 import { parseAmountCents } from "@/lib/billing";
 import { subscriptionChargeCents } from "@/lib/plan-billing";
 import { findStaffPlan, planDisplayName } from "@/lib/plans";
@@ -43,11 +44,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         if (!nextActive) {
           await transaction.paymentLink.updateMany({ where: { userId: student.id, status: PaymentLinkStatus.OPEN }, data: { status: PaymentLinkStatus.REVOKED } });
           if (student.subscription) {
+            await closeOpenPlanFreezes(transaction, student.subscription.id, `${staff.name} (inativação)`, now);
             await transaction.subscription.update({
               where: { id: student.subscription.id },
               data: {
                 status: SubscriptionStatus.CANCELED,
                 nextBillingAt: null,
+                frozenAt: null,
                 recurringEnabled: false,
                 recurringMethod: null,
                 automaticPixEnabled: false,
@@ -77,6 +80,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (input.isCourtesy !== undefined && staff.role !== UserRole.ADMIN) {
       return NextResponse.json({ error: "Apenas administradores podem conceder ou remover cortesias." }, { status: 403, headers: noStoreHeaders() });
     }
+    const openFreeze = await prisma.planFreeze.findFirst({ where: { subscriptionId: student.subscription.id, endedOn: null, canceledAt: null }, select: { appliedAt: true } });
 
     const planId = typeof input.planId === "string" ? input.planId : student.subscription.planId;
     // A equipe pode aplicar planos públicos e ocultos (condição especial).
@@ -88,6 +92,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const leavingCourtesyPlan = Boolean(student.subscription.plan?.isCourtesy) && !plan.isCourtesy;
     const priceCents = plan.isCourtesy ? 0 : input.priceCents === undefined ? (student.subscription.planId === plan.id ? student.subscription.priceCents : plan.priceCents) : parseAmountCents(input.priceCents);
     const isCourtesy = plan.isCourtesy || (input.isCourtesy === undefined ? !leavingCourtesyPlan && student.subscription.isCourtesy : input.isCourtesy === true);
+    if (openFreeze && isCourtesy && !student.subscription.isCourtesy) {
+      return NextResponse.json({ error: openFreeze.appliedAt ? "Descongele o plano antes de transformá-lo em cortesia." : "Cancele o congelamento agendado antes de transformar o plano em cortesia." }, { status: 409, headers: noStoreHeaders() });
+    }
     const manualMonthlyBilling = !plan.isCourtesy && (input.manualMonthlyBilling === undefined ? student.subscription.manualMonthlyBilling : input.manualMonthlyBilling === true);
     // Esta condição é uma exceção individual: ela sempre gera uma cobrança
     // avulsa em Pix, uma vez por mês, independentemente da duração do plano.

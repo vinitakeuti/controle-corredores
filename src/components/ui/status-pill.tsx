@@ -12,6 +12,7 @@ const toneByLabel: Record<string, Tone> = {
   "Ativo": "positive",
   "Validado": "positive",
   "Cortesia": "info",
+  "Congelado": "info",
   "Valor exclusivo": "info",
   "Em atraso": "danger",
   "Falhou": "danger",

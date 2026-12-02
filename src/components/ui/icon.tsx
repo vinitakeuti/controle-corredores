@@ -27,6 +27,7 @@ const paths = {
   alert: <><circle cx="12" cy="12" r="8" /><path d="M12 8v4.5" /><path d="M12 15.8v.1" /></>,
   info: <><circle cx="12" cy="12" r="8" /><path d="M12 11v5" /><path d="M12 8v.1" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
+  pause: <><path d="M9 6v12" /><path d="M15 6v12" /></>,
   chat: <><path d="M5 6.5A1.5 1.5 0 0 1 6.5 5h11A1.5 1.5 0 0 1 19 6.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4 3.5V16H6.5A1.5 1.5 0 0 1 5 14.5z" /><path d="M9 9.5h6" /><path d="M9 12.5h3.5" /></>,
   send: <><path d="M4.5 12 19.5 5l-4 14-4.2-5.8z" /><path d="m11.3 13.2 8.2-8.2" /></>,
   arrowUp: <><path d="M12 19V5" /><path d="m6 11 6-6 6 6" /></>,

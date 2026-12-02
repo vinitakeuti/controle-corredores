@@ -4,7 +4,8 @@ import { randomBytes } from "node:crypto";
 // Roda junto do servidor: a cada hora, das 09h às 20h de Maceió, chama a rota protegida
 // /api/cron/email-reminders. A rota registra cada aviso por aluno e vencimento,
 // então repetir a chamada não duplica e-mails e uma falha é tentada de novo na hora seguinte.
-// Para desligar: EMAIL_REMINDERS_AUTOMATIC=false.
+// A mesma chamada inicia os congelamentos agendados e encerra os que chegaram à data de volta.
+// Para desligar: EMAIL_REMINDERS_AUTOMATIC=false (desliga também a parte dos congelamentos).
 
 const HOUR_MS = 60 * 60 * 1000;
 const FIRST_RUN_DELAY_MS = 2 * 60 * 1000;

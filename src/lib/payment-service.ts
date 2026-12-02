@@ -3,6 +3,7 @@ import {
   Payment,
   PaymentMethod,
   PaymentStatus,
+  Prisma,
   SubscriptionStatus,
   UserRole,
 } from "@prisma/client";
@@ -65,6 +66,12 @@ function safeDate(value: string | null | undefined) {
     : value;
   const date = new Date(normalized);
   return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Pagamento confirmado com o plano congelado: soma o ciclo pago ao vencimento guardado. */
+export async function extendFrozenPlan(transaction: Prisma.TransactionClient, subscriptionId: string, months: number) {
+  const freeze = await transaction.planFreeze.findFirst({ where: { subscriptionId, appliedAt: { not: null }, endedOn: null, canceledAt: null }, select: { id: true, pausedBillingAt: true } });
+  if (freeze?.pausedBillingAt) await transaction.planFreeze.update({ where: { id: freeze.id }, data: { pausedBillingAt: addMonths(freeze.pausedBillingAt, months) } });
 }
 
 function addMonths(date: Date, count = 1) {
@@ -207,6 +214,9 @@ export async function createPayment(input: CreatePaymentInput) {
   }
   if (account.subscription.isCourtesy) {
     throw new PaymentServiceError("Esta assinatura possui uma cortesia ativa e não precisa de pagamento.", 409);
+  }
+  if (account.subscription.frozenAt) {
+    throw new PaymentServiceError("O plano está congelado. Os pagamentos voltam quando o congelamento terminar.", 409);
   }
   if (!account.subscription.allowedMethods.includes(prismaMethod) && !(input.automaticPix && account.subscription.automaticPixEnabled)) {
     throw new PaymentServiceError("Este método de pagamento não está disponível para esta assinatura.", 403);
@@ -660,8 +670,11 @@ export async function synchronizeAppmaxOrder(orderId: string, eventName?: string
     if (becamePaid) notification = "paid";
     else if (current.status !== PaymentStatus.FAILED && nextStatus === PaymentStatus.FAILED) notification = "failed";
     if (current.subscriptionId && becamePaid) {
-      const subscription = await transaction.subscription.findUnique({ where: { id: current.subscriptionId }, select: { billingPeriod: true, manualMonthlyBilling: true, isCourtesy: true, status: true, user: { select: { active: true } } } });
-      if (!subscription?.isCourtesy && subscription?.user.active && subscription.status !== SubscriptionStatus.CANCELED) {
+      const subscription = await transaction.subscription.findUnique({ where: { id: current.subscriptionId }, select: { billingPeriod: true, manualMonthlyBilling: true, isCourtesy: true, status: true, frozenAt: true, user: { select: { active: true } } } });
+      if (subscription?.frozenAt) {
+        // Plano congelado: o pagamento estende o período guardado, sem descongelar.
+        await extendFrozenPlan(transaction, current.subscriptionId, subscriptionCycleMonths(subscription.billingPeriod, subscription.manualMonthlyBilling));
+      } else if (!subscription?.isCourtesy && subscription?.user.active && subscription.status !== SubscriptionStatus.CANCELED) {
         await transaction.subscription.updateMany({
           where: { id: current.subscriptionId, status: { not: SubscriptionStatus.CANCELED }, user: { is: { active: true } } },
           data: {
@@ -765,8 +778,11 @@ export async function synchronizeAsaasPayment(paymentId: string, eventName?: str
     if (becamePaid) notification = "paid";
     else if (current.status !== PaymentStatus.FAILED && nextStatus === PaymentStatus.FAILED) notification = "failed";
     if (current.subscriptionId && becamePaid) {
-      const subscription = await transaction.subscription.findUnique({ where: { id: current.subscriptionId }, select: { billingPeriod: true, manualMonthlyBilling: true, isCourtesy: true, status: true, user: { select: { active: true } } } });
-      if (!subscription?.isCourtesy && subscription?.user.active && subscription.status !== SubscriptionStatus.CANCELED) {
+      const subscription = await transaction.subscription.findUnique({ where: { id: current.subscriptionId }, select: { billingPeriod: true, manualMonthlyBilling: true, isCourtesy: true, status: true, frozenAt: true, user: { select: { active: true } } } });
+      if (subscription?.frozenAt) {
+        // Plano congelado: o pagamento estende o período guardado, sem descongelar.
+        await extendFrozenPlan(transaction, current.subscriptionId, subscriptionCycleMonths(subscription.billingPeriod, subscription.manualMonthlyBilling));
+      } else if (!subscription?.isCourtesy && subscription?.user.active && subscription.status !== SubscriptionStatus.CANCELED) {
         await transaction.subscription.updateMany({
           where: { id: current.subscriptionId, status: { not: SubscriptionStatus.CANCELED }, user: { is: { active: true } } },
           data: {

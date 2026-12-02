@@ -16,6 +16,8 @@ import { getPlansForStudent } from "@/lib/plans";
 import { StudentCouponBox } from "@/components/student-coupon-box";
 import { firstPaymentDiscount, hasPaidBefore } from "@/lib/influencers";
 import { prisma } from "@/lib/prisma";
+import { formatDateKey } from "@/lib/maceio-date";
+import { getPlanFreezeOverview } from "@/lib/plan-freeze";
 
 export default async function StudentPage({ searchParams }: { searchParams: Promise<{ termDownloadError?: string; etapa?: string }> }) {
   const { termDownloadError, etapa } = await searchParams;
@@ -58,27 +60,32 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
 
   // Assinatura ativa com vencimento já passado: a equipe já a conta como atrasada; para o aluno, mostramos que a confirmação está pendente.
   const paymentOverdue = !subscription.isCourtesy && Boolean(subscription.nextBillingAt && subscription.nextBillingAt < new Date());
-  const statusText = paymentOverdue ? "Pagamento pendente" : subscriptionLabel(subscription?.status ?? "INCOMPLETE");
+  // Plano congelado: acesso normal, sem cobrança. O vencimento volta a contar no retorno.
+  const { current: freeze } = await getPlanFreezeOverview(subscription);
+  const frozen = Boolean(subscription.frozenAt && freeze?.state === "active");
+  const statusText = frozen ? "Congelado" : paymentOverdue ? "Pagamento pendente" : subscriptionLabel(subscription?.status ?? "INCOMPLETE");
 
   return (
     <AppShell user={user} current="student">
-      <PageHeader tutorialAnchor="student-heading" context={{ label: "Área do aluno" }} title={`Olá, ${user.name.split(" ")[0]}.`} lead={subscription.isCourtesy ? "Sua cortesia está ativa. Bons treinos!" : "Veja sua assinatura e escolha como pagar."} />
+      <PageHeader tutorialAnchor="student-heading" context={{ label: "Área do aluno" }} title={`Olá, ${user.name.split(" ")[0]}.`} lead={subscription.isCourtesy ? "Sua cortesia está ativa. Bons treinos!" : frozen ? "Seu plano está congelado. Os dias que faltavam ficam guardados para a sua volta." : "Veja sua assinatura e escolha como pagar."} />
 
       <section className="subscription-panel brand-surface" aria-labelledby="subscription-title">
         <p className="subscription-kicker">Minha assinatura</p>
         <h2 id="subscription-title">{subscription?.planName ?? "Assinatura ainda não configurada"}</h2>
         <dl className="subscription-facts">
           <div><dt>Status</dt><dd><StatusPill tone={toneForLabel(statusText)}>{statusText}</StatusPill></dd></div>
-          <div><dt>{subscription.isCourtesy ? "Condição" : "Próxima cobrança"}</dt><dd>{subscription.isCourtesy ? "Cortesia ativa" : formatDate(subscription?.nextBillingAt)}</dd></div>
+          <div><dt>{subscription.isCourtesy ? "Condição" : "Próxima cobrança"}</dt><dd>{subscription.isCourtesy ? "Cortesia ativa" : frozen ? "Plano congelado" : formatDate(subscription?.nextBillingAt)}</dd></div>
           <div><dt>{subscription.isCourtesy ? "Plano" : subscription.hasCustomPrice ? "Valor exclusivo por mês" : "Valor por mês"}</dt><dd>{subscription.isCourtesy ? subscription.planName : subscription ? formatCurrency(subscription.priceCents) : "—"}</dd></div>
           <div><dt>{subscription.isCourtesy ? "Pagamento" : subscription.manualMonthlyBilling ? "Cobrança mensal manual" : "Valor total do plano"}</dt><dd>{subscription.isCourtesy ? "Isento" : subscription ? formatCurrency(subscriptionChargeCents(subscription.priceCents, subscription.billingPeriod, subscription.manualMonthlyBilling)) : "—"}</dd></div>
         </dl>
       </section>
 
+      {frozen && freeze ? <div className="message student-note" data-tone="info" role="status"><Icon name="pause" /><div><strong>Seu plano está congelado desde {formatDateKey(freeze.startKey)}.</strong><p>{freeze.remainingDays === 1 ? "O dia que faltava fica guardado e volta" : `Os ${freeze.remainingDays ?? 0} dias que faltavam ficam guardados e voltam`} a contar no seu retorno{freeze.expectedEndKey ? `, previsto para ${formatDateKey(freeze.expectedEndKey)}` : ""}. Nenhuma cobrança é feita enquanto o plano estiver congelado.</p></div></div> : null}
+      {!frozen && freeze?.state === "scheduled" ? <p className="message student-note" data-tone="info" role="status"><Icon name="info" /><span>Seu plano será congelado a partir de {formatDateKey(freeze.startKey)}. Até lá, tudo segue normalmente.</span></p> : null}
       {paymentOverdue ? <p className="message student-note" data-tone="warning" role="status"><Icon name="alert" /><span>A mensalidade de {formatDate(subscription.nextBillingAt)} ainda não foi confirmada. Se você usa Pix Automático ou cartão recorrente, a confirmação pode levar alguns dias.</span></p> : null}
       {subscription.isCourtesy || subscription.hasCustomPrice || subscription.manualMonthlyBilling || specialCondition ? <p className="message student-note" data-tone="info"><Icon name="info" /><span>{subscription.isCourtesy ? "Você recebeu uma cortesia da Pace Lab. Não há pagamento pendente para esta assinatura." : subscription.manualMonthlyBilling ? "Sua cobrança é manual e mensal. A cada mês, gere o pagamento do valor indicado acima." : subscription.hasCustomPrice ? "Sua assinatura possui um valor exclusivo definido pela Pace Lab." : "Sua assinatura é uma condição especial da Pace Lab."}</span></p> : null}
 
-      {!subscription.isCourtesy ? <section className="section-block student-payment" data-tutorial-anchor="student-payment">
+      {!subscription.isCourtesy && !frozen ? <section className="section-block student-payment" data-tutorial-anchor="student-payment">
         <CheckoutPayment
           name={account?.name ?? user.name}
           cpf={account?.cpf ?? ""}
@@ -94,7 +101,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
         />
       </section> : null}
 
-      {plans.length && !subscription.isCourtesy && !subscription.hasCustomPrice && !subscription.manualMonthlyBilling && !specialCondition ? <details className="disclosure student-change-plan">
+      {plans.length && !frozen && !subscription.isCourtesy && !subscription.hasCustomPrice && !subscription.manualMonthlyBilling && !specialCondition ? <details className="disclosure student-change-plan">
         <summary><span><span className="section-title">Trocar plano</span><span className="section-lead disclosure-lead">Selecione o serviço e a duração que fazem sentido para sua rotina.</span></span><Icon name="chevronRight" /></summary>
         <div className="disclosure-body"><StudentPlanPicker plans={plans} currentPlanId={subscription.planId} compact /></div>
       </details> : null}

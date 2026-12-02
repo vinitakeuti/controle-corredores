@@ -14,8 +14,8 @@ const managerFeatures = [
 type ManagerFeature = (typeof managerFeatures)[number][0];
 type ManagerPermissions = Record<ManagerFeature, boolean>;
 type Role = "ADMIN" | "MANAGER" | "OPERATOR";
-type Collaborator = { id: string; name: string; email: string; role: Role; active: boolean; joinedAt: string | Date; commissionRateBps: number; managerPermissions: unknown; passwordResetLinkAccess: boolean };
-type AccessDraft = { role: Role; commissionRate: string; managerPermissions: ManagerPermissions; passwordResetLinkAccess: boolean };
+type Collaborator = { id: string; name: string; email: string; role: Role; active: boolean; joinedAt: string | Date; commissionRateBps: number; managerPermissions: unknown; passwordResetLinkAccess: boolean; planFreezeAccess: boolean };
+type AccessDraft = { role: Role; commissionRate: string; managerPermissions: ManagerPermissions; passwordResetLinkAccess: boolean; planFreezeAccess: boolean };
 
 const roleOrder: Record<Role, number> = { ADMIN: 0, MANAGER: 1, OPERATOR: 2 };
 // Mesmas regras de src/lib/access-control.ts: operador tem áreas fixas; gerente, as escolhidas aqui.
@@ -35,10 +35,11 @@ function sortTeam(list: Collaborator[]) { return [...list].sort((left, right) =>
 
 function accessSummary(collaborator: Collaborator) {
   const canReset = collaborator.role === "ADMIN" || collaborator.passwordResetLinkAccess;
-  if (collaborator.role === "ADMIN") return { main: "Todas as áreas", detail: "Inclui Configurações · gera link de senha" };
-  if (collaborator.role === "OPERATOR") return { main: "Áreas de operador", detail: `${operatorAreas}${canReset ? " · gera link de senha" : ""}` };
+  if (collaborator.role === "ADMIN") return { main: "Todas as áreas", detail: "Inclui Configurações · gera link de senha · congela planos" };
+  if (collaborator.role === "OPERATOR") return { main: "Áreas de operador", detail: `${operatorAreas}${canReset ? " · gera link de senha" : ""}${collaborator.planFreezeAccess ? " · congela planos" : ""}` };
   const enabled = managerFeatures.filter(([feature]) => permissions(collaborator.managerPermissions)[feature]);
-  return { main: `${enabled.length} de ${managerFeatures.length} áreas`, detail: `${enabled.length ? enabled.map(([, label]) => label).join(", ") : "Nenhuma área liberada"}${canReset ? " · gera link de senha" : ""}` };
+  const canFreeze = permissions(collaborator.managerPermissions).students;
+  return { main: `${enabled.length} de ${managerFeatures.length} áreas`, detail: `${enabled.length ? enabled.map(([, label]) => label).join(", ") : "Nenhuma área liberada"}${canReset ? " · gera link de senha" : ""}${canFreeze ? " · congela planos" : ""}` };
 }
 
 // Cargo, comissão, áreas do gerente e link de senha: os mesmos campos para criar e para editar.
@@ -68,10 +69,14 @@ function AccessFields({ draft, onChange, idPrefix, roleLocked = false }: { draft
       <input id={`${idPrefix}-reset-link`} type="checkbox" checked={draft.passwordResetLinkAccess} onChange={(event) => onChange({ ...draft, passwordResetLinkAccess: event.target.checked })} />
       <span className="check-copy"><strong>Gerar link de redefinição de senha</strong><small>Permite criar, no perfil do aluno, um link para ele trocar a senha.{draft.role === "MANAGER" ? " O gerente também precisa da área Alunos liberada." : ""}</small></span>
     </label>}
+    {draft.role === "OPERATOR" ? <label className="check team-reset-check" htmlFor={`${idPrefix}-plan-freeze`}>
+      <input id={`${idPrefix}-plan-freeze`} type="checkbox" checked={draft.planFreezeAccess} onChange={(event) => onChange({ ...draft, planFreezeAccess: event.target.checked })} />
+      <span className="check-copy"><strong>Congelar planos de alunos</strong><small>Permite congelar e descongelar o plano no perfil do aluno, por lesão ou outra intercorrência.</small></span>
+    </label> : <p className="field-hint team-reset-note">{draft.role === "ADMIN" ? "Administradores" : "Gerentes com a área Alunos liberada"} sempre podem congelar planos de alunos.</p>}
   </>;
 }
 
-const emptyDraft = (): AccessDraft => ({ role: "OPERATOR", commissionRate: "0", managerPermissions: permissions(), passwordResetLinkAccess: false });
+const emptyDraft = (): AccessDraft => ({ role: "OPERATOR", commissionRate: "0", managerPermissions: permissions(), passwordResetLinkAccess: false, planFreezeAccess: false });
 
 export function CollaboratorsManager({ initialCollaborators, currentAdminId }: { initialCollaborators: Collaborator[]; currentAdminId: string }) {
   const [collaborators, setCollaborators] = useState(() => sortTeam(initialCollaborators));
@@ -88,7 +93,7 @@ export function CollaboratorsManager({ initialCollaborators, currentAdminId }: {
 
   function openEdit(collaborator: Collaborator) {
     setError("");
-    setEditDraft({ role: collaborator.role, commissionRate: rateInputValue(collaborator.commissionRateBps), managerPermissions: permissions(collaborator.managerPermissions), passwordResetLinkAccess: collaborator.passwordResetLinkAccess });
+    setEditDraft({ role: collaborator.role, commissionRate: rateInputValue(collaborator.commissionRateBps), managerPermissions: permissions(collaborator.managerPermissions), passwordResetLinkAccess: collaborator.passwordResetLinkAccess, planFreezeAccess: collaborator.planFreezeAccess });
     setEditing(collaborator);
   }
 
@@ -97,7 +102,7 @@ export function CollaboratorsManager({ initialCollaborators, currentAdminId }: {
     const commissionRateBps = parseRate(newDraft.commissionRate);
     if (commissionRateBps === null || commissionRateBps < 0 || commissionRateBps > 10000) { setPending(false); setError("Informe uma comissão entre 0% e 100%."); return; }
     try {
-      const response = await fetch("/api/admin/collaborators", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, role: newDraft.role, commissionRateBps, managerPermissions: newDraft.managerPermissions, passwordResetLinkAccess: newDraft.passwordResetLinkAccess }) }); const data = await response.json();
+      const response = await fetch("/api/admin/collaborators", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, role: newDraft.role, commissionRateBps, managerPermissions: newDraft.managerPermissions, passwordResetLinkAccess: newDraft.passwordResetLinkAccess, planFreezeAccess: newDraft.planFreezeAccess }) }); const data = await response.json();
       if (!response.ok) { setError(data.error ?? "Não foi possível cadastrar o colaborador."); return; }
       setCollaborators((current) => sortTeam([...current, data.collaborator]));
       setName(""); setEmail(""); setNewDraft(emptyDraft()); setTemporaryPassword(data.temporaryPassword); setEmailSent(Boolean(data.emailSent)); setCreateOpen(false);
@@ -112,9 +117,9 @@ export function CollaboratorsManager({ initialCollaborators, currentAdminId }: {
     if (commissionRateBps === null || commissionRateBps < 0 || commissionRateBps > 10000) { setError("Informe uma comissão entre 0% e 100%."); return; }
     setPending(true); setError(""); setMessage(""); setTemporaryPassword(null);
     try {
-      const response = await fetch("/api/admin/collaborators", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collaboratorId: editing.id, commissionRateBps, role: editDraft.role, managerPermissions: editDraft.managerPermissions, passwordResetLinkAccess: editDraft.passwordResetLinkAccess }) }); const data = await response.json();
+      const response = await fetch("/api/admin/collaborators", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collaboratorId: editing.id, commissionRateBps, role: editDraft.role, managerPermissions: editDraft.managerPermissions, passwordResetLinkAccess: editDraft.passwordResetLinkAccess, planFreezeAccess: editDraft.planFreezeAccess }) }); const data = await response.json();
       if (!response.ok) { setError(data.error ?? "Não foi possível atualizar o colaborador."); return; }
-      setCollaborators((current) => sortTeam(current.map((collaborator) => collaborator.id === editing.id ? { ...collaborator, commissionRateBps: data.commissionRateBps, role: data.role, managerPermissions: data.managerPermissions, passwordResetLinkAccess: data.passwordResetLinkAccess ?? collaborator.passwordResetLinkAccess } : collaborator)));
+      setCollaborators((current) => sortTeam(current.map((collaborator) => collaborator.id === editing.id ? { ...collaborator, commissionRateBps: data.commissionRateBps, role: data.role, managerPermissions: data.managerPermissions, passwordResetLinkAccess: data.passwordResetLinkAccess ?? collaborator.passwordResetLinkAccess, planFreezeAccess: data.planFreezeAccess ?? collaborator.planFreezeAccess } : collaborator)));
       setMessage(`Acesso de ${editing.name} atualizado.`); setEditing(null);
     } catch { setError("Não foi possível conectar ao servidor."); } finally { setPending(false); }
   }

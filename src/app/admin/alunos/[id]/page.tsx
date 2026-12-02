@@ -5,11 +5,14 @@ import { AppShell } from "@/components/app-shell";
 import { StudentBillingControls } from "@/components/student-billing-controls";
 import { StudentAccountStatusControl } from "@/components/student-account-status-control";
 import { StudentPasswordResetLink } from "@/components/student-password-reset-link";
+import { StudentPlanFreeze } from "@/components/student-plan-freeze";
 import { LiabilityTermReview } from "@/components/liability-term-review";
 import { liabilityTermStatusLabel } from "@/components/liability-term-labels";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusPill, toneForLabel } from "@/components/ui/status-pill";
-import { canAccessFeature, canGeneratePasswordResetLink } from "@/lib/access-control";
+import { canAccessFeature, canFreezePlan, canGeneratePasswordResetLink } from "@/lib/access-control";
+import { dateKeyInMaceio } from "@/lib/maceio-date";
+import { appmaxRecurrenceToCancel, freezeBlocker, getPlanFreezeOverview, pixAutomaticWillBeCanceled } from "@/lib/plan-freeze";
 import { StudentReferralControl } from "@/components/student-referral-control";
 import { commissionRule, getMarketingSettings, influencerTypeLabel, ruleSummary } from "@/lib/influencers";
 import { requireFeature } from "@/lib/auth";
@@ -34,11 +37,13 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
   const age = calculateAge(student.birthDate);
   // Mesma regra da Visão geral: assinatura ativa com vencimento já passado conta como atraso para a equipe.
   const overdue = Boolean(student.subscription?.status === "ACTIVE" && !student.subscription.isCourtesy && student.subscription.nextBillingAt && student.subscription.nextBillingAt < new Date());
-  const status = !student.active ? "Inativo" : student.leftAt ? "Desistente" : overdue ? "Em atraso" : subscriptionLabel(student.subscription?.status ?? "");
+  const frozen = Boolean(student.active && student.subscription?.frozenAt);
+  const status = !student.active ? "Inativo" : student.leftAt ? "Desistente" : frozen ? "Congelado" : overdue ? "Em atraso" : subscriptionLabel(student.subscription?.status ?? "");
   const periodLabel = { MONTHLY: "Mensal", QUARTERLY: "Trimestral", SEMIANNUAL: "Semestral", ANNUAL: "Anual" } as const;
   const termStatus = student.liabilityTermStatus === "SUBMITTED" || student.liabilityTermStatus === "APPROVED" || student.liabilityTermStatus === "REJECTED" ? student.liabilityTermStatus : "PENDING";
   const subscription = student.subscription;
-  const nextCharge = subscription?.isCourtesy ? "Cortesia ativa" : formatDate(subscription?.nextBillingAt);
+  const freezes = await getPlanFreezeOverview(subscription ?? null);
+  const nextCharge = subscription?.isCourtesy ? "Cortesia ativa" : frozen ? `Congelado${freezes.current?.remainingDays !== null && freezes.current?.remainingDays !== undefined ? ` · ${freezes.current.remainingDays} ${freezes.current.remainingDays === 1 ? "dia guardado" : "dias guardados"}` : ""}` : formatDate(subscription?.nextBillingAt);
   const currentValue = subscription?.isCourtesy ? "Cortesia" : subscription ? formatCurrency(subscription.priceCents) : "—";
   const priceKind = subscription?.isCourtesy ? "Cortesia" : subscription?.hasCustomPrice ? "Valor exclusivo" : subscription?.plan?.isHidden ? "Condição especial" : "Valor do plano";
   const planLabel = !subscription?.plan ? "Ainda não escolhido" : !subscription.plan.name ? periodLabel[subscription.plan.period] : subscription.plan.isCourtesy ? `${subscription.plan.name} (oculto)` : `${subscription.plan.name} · ${periodLabel[subscription.plan.period]} (oculto)`;
@@ -88,6 +93,8 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
           <div><dt>Cobrança</dt><dd>{subscription?.isCourtesy ? "Isenta" : subscription?.manualMonthlyBilling ? "Mensal manual" : "Por período"}</dd></div>
         </dl>
       </section>
+
+      {subscription ? <StudentPlanFreeze studentId={student.id} studentFirstName={student.name.split(" ")[0]} canManage={canFreezePlan(user)} todayKey={dateKeyInMaceio(new Date())} blocker={freezeBlocker(student.active, subscription)} paidUntilKey={subscription.nextBillingAt ? dateKeyInMaceio(subscription.nextBillingAt) : null} pixAutomaticActive={pixAutomaticWillBeCanceled(subscription)} appmaxRecurrence={appmaxRecurrenceToCancel(subscription)} current={freezes.current} history={freezes.history} /> : null}
 
       <section className="section-block" aria-labelledby="profile-program">
         <div className="section-head">

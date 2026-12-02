@@ -10,7 +10,7 @@ import { formatCurrency, formatDate, formatShortDate, subscriptionLabel } from "
 import { prisma } from "@/lib/prisma";
 
 type AnalyzeSearchParams = { status?: string; page?: string; q?: string; due?: string };
-type ListStatus = "on-time" | "overdue" | "awaiting-payment" | "due-date" | "special-price" | "courtesy" | "manual-pix" | "verification" | "term-missing";
+type ListStatus = "on-time" | "overdue" | "awaiting-payment" | "due-date" | "frozen" | "inactive" | "special-price" | "courtesy" | "manual-pix" | "verification" | "term-missing";
 const PAGE_SIZE = 12;
 const numberFormat = new Intl.NumberFormat("pt-BR");
 
@@ -19,6 +19,10 @@ const paymentTabs: { id: ListStatus; label: string }[] = [
   { id: "overdue", label: "Em atraso" },
   { id: "awaiting-payment", label: "Aguardando pagamento" },
   { id: "due-date", label: "Por vencimento" },
+];
+const situationTabs: { id: ListStatus; label: string }[] = [
+  { id: "frozen", label: "Congelados" },
+  { id: "inactive", label: "Inativados" },
 ];
 const conditionTabs: { id: ListStatus; label: string }[] = [
   { id: "special-price", label: "Valor exclusivo" },
@@ -31,7 +35,7 @@ const termTabs: { id: ListStatus; label: string }[] = [
 ];
 
 function getListStatus(value?: string): ListStatus {
-  if (value === "overdue" || value === "awaiting-payment" || value === "due-date" || value === "special-price" || value === "courtesy" || value === "manual-pix" || value === "verification" || value === "term-missing") return value;
+  if (value === "overdue" || value === "awaiting-payment" || value === "due-date" || value === "frozen" || value === "inactive" || value === "special-price" || value === "courtesy" || value === "manual-pix" || value === "verification" || value === "term-missing") return value;
   return "on-time";
 }
 
@@ -71,10 +75,13 @@ export default async function AnalyzePage({ searchParams }: { searchParams: Prom
   const base: Prisma.UserWhereInput = { role: UserRole.STUDENT, active: true, ...searchFilter };
   const scheduledSubscription: Prisma.SubscriptionWhereInput = { status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.PAST_DUE] }, isCourtesy: false, nextBillingAt: { not: null } };
   const filters: Record<ListStatus, Prisma.UserWhereInput> = {
-    "on-time": { ...base, subscription: { is: { status: SubscriptionStatus.ACTIVE, OR: [{ nextBillingAt: null }, { nextBillingAt: { gte: now } }] } } },
+    "on-time": { ...base, subscription: { is: { status: SubscriptionStatus.ACTIVE, frozenAt: null, OR: [{ nextBillingAt: null }, { nextBillingAt: { gte: now } }] } } },
     overdue: { ...base, subscription: { is: { OR: [{ status: SubscriptionStatus.PAST_DUE }, { nextBillingAt: { lt: now } }] } } },
     "awaiting-payment": { ...base, subscription: { is: { status: SubscriptionStatus.INCOMPLETE } }, payments: { none: { status: "PAID" } } },
     "due-date": { ...base, subscription: { is: scheduledSubscription } },
+    frozen: { ...base, subscription: { is: { frozenAt: { not: null } } } },
+    // Única lista com alunos inativados; as demais consideram só os ativos.
+    inactive: { role: UserRole.STUDENT, active: false, ...searchFilter },
     "special-price": { ...base, subscription: { is: { hasCustomPrice: true } } },
     courtesy: { ...base, subscription: { is: { isCourtesy: true } } },
     "manual-pix": { ...base, subscription: { is: { manualMonthlyBilling: true } } },
@@ -93,7 +100,7 @@ export default async function AnalyzePage({ searchParams }: { searchParams: Prom
   const students = await prisma.user.findMany({
     where: selectedFilter,
     include: { subscription: true },
-    orderBy: status === "due-date" ? [{ subscription: { nextBillingAt: "asc" } }, { name: "asc" }] : { name: "asc" },
+    orderBy: status === "due-date" ? [{ subscription: { nextBillingAt: "asc" } }, { name: "asc" }] : status === "inactive" ? [{ leftAt: { sort: "desc", nulls: "last" } }, { name: "asc" }] : { name: "asc" },
     skip: (currentPage - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
   });
@@ -102,6 +109,8 @@ export default async function AnalyzePage({ searchParams }: { searchParams: Prom
     overdue: { title: "Alunos em atraso", description: "Assinaturas com vencimento pendente ou status em atraso." },
     "awaiting-payment": { title: "Cadastros sem pagamento", description: "Pessoas que criaram a conta, mas ainda não tiveram pagamento confirmado." },
     "due-date": { title: "Vencimentos agendados", description: "Lista em ordem cronológica pela próxima cobrança de cada plano." },
+    frozen: { title: "Planos congelados", description: "Planos pausados por lesão ou outra intercorrência. Não há cobrança até a volta." },
+    inactive: { title: "Alunos inativados", description: "Cadastros inativados pela administração, dos mais recentes aos mais antigos." },
     "special-price": { title: "Valores exclusivos", description: "Alunos com uma condição de preço definida individualmente." },
     courtesy: { title: "Cortesias ativas", description: "Alunos liberados sem necessidade de cobrança." },
     "manual-pix": { title: "Cobrança manual via Pix", description: "Condições especiais cobradas mensalmente via Pix." },
@@ -146,6 +155,7 @@ export default async function AnalyzePage({ searchParams }: { searchParams: Prom
         <div className="section-head"><div><h2 className="section-title" id="analysis-filters-title">Explore a base por situação</h2></div></div>
         <div className="analysis-filter-grid">
           <FilterGroup title="Pagamento" tabs={paymentTabs} status={status} totals={totals} query={query} due={due} />
+          <FilterGroup title="Situação do aluno" tabs={situationTabs} status={status} totals={totals} query={query} due={due} />
           <FilterGroup title="Condições comerciais" tabs={conditionTabs} status={status} totals={totals} query={query} due={due} />
           <FilterGroup title="Termo de responsabilidade" tabs={termTabs} status={status} totals={totals} query={query} due={due} />
         </div>
@@ -241,18 +251,21 @@ function isOverdue(subscription: StudentRow["subscription"], now: Date) {
 
 function describe(student: StudentRow, now: Date) {
   const subscription = student.subscription;
-  const overdue = !subscription?.isCourtesy && subscription?.status !== SubscriptionStatus.INCOMPLETE && isOverdue(subscription, now);
-  const paymentStatus = !subscription ? "Sem assinatura" : subscription.isCourtesy ? "Cortesia ativa" : subscription.status === SubscriptionStatus.INCOMPLETE ? "Aguardando pagamento" : overdue ? subscriptionLabel(SubscriptionStatus.PAST_DUE) : subscriptionLabel(subscription.status);
-  const paymentTone: Tone = overdue ? "danger" : subscription?.status === SubscriptionStatus.INCOMPLETE ? "warning" : subscription?.isCourtesy ? "info" : toneForLabel(paymentStatus);
+  // Aluno inativado: a assinatura fica cancelada e sem cobrança; a situação é a do cadastro.
+  const inactive = !student.active;
+  const overdue = !inactive && !subscription?.isCourtesy && subscription?.status !== SubscriptionStatus.INCOMPLETE && isOverdue(subscription, now);
+  const paymentStatus = inactive ? "Inativo" : !subscription ? "Sem assinatura" : subscription.frozenAt ? "Congelado" : subscription.isCourtesy ? "Cortesia ativa" : subscription.status === SubscriptionStatus.INCOMPLETE ? "Aguardando pagamento" : overdue ? subscriptionLabel(SubscriptionStatus.PAST_DUE) : subscriptionLabel(subscription.status);
+  const paymentTone: Tone = inactive ? "neutral" : overdue ? "danger" : subscription?.status === SubscriptionStatus.INCOMPLETE ? "warning" : subscription?.isCourtesy ? "info" : toneForLabel(paymentStatus);
   const conditions: { label: string; tone: Tone }[] = [];
+  if (subscription?.frozenAt) conditions.push({ label: "Congelado", tone: "info" });
   if (subscription?.isCourtesy) conditions.push({ label: "Cortesia", tone: "info" });
   if (subscription?.hasCustomPrice) conditions.push({ label: "Valor exclusivo", tone: "info" });
   if (subscription?.manualMonthlyBilling) conditions.push({ label: "Pix manual", tone: "info" });
   if (!conditions.length) conditions.push({ label: "Padrão", tone: "neutral" });
   return {
     planName: subscription?.planName ?? "Ainda não definido",
-    planNote: subscription?.isCourtesy ? "Cortesia" : overdue && subscription?.nextBillingAt ? `Venceu em ${formatShortDate(subscription.nextBillingAt)}` : subscription?.manualMonthlyBilling ? "Cobrança mensal" : subscription?.nextBillingAt ? `Próxima: ${formatDate(subscription.nextBillingAt)}` : "Sem cobrança agendada",
-    nextBilling: subscription?.nextBillingAt ?? null,
+    planNote: inactive ? (student.leftAt ? `Inativado em ${formatDate(student.leftAt)}` : "Inativado") : subscription?.frozenAt ? `Congelado desde ${formatDate(subscription.frozenAt)}` : subscription?.isCourtesy ? "Cortesia" : overdue && subscription?.nextBillingAt ? `Venceu em ${formatShortDate(subscription.nextBillingAt)}` : subscription?.manualMonthlyBilling ? "Cobrança mensal" : subscription?.nextBillingAt ? `Próxima: ${formatDate(subscription.nextBillingAt)}` : "Sem cobrança agendada",
+    nextBilling: inactive ? null : subscription?.nextBillingAt ?? null,
     dueNote: subscription?.manualMonthlyBilling ? "Cobrança mensal manual" : "Próxima cobrança",
     price: subscription?.isCourtesy ? "Isento" : subscription ? formatCurrency(subscription.priceCents) : "—",
     paymentStatus,

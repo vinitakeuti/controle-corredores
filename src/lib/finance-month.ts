@@ -25,7 +25,7 @@ export async function loadFinanceMonth(range: FinanceMonthRange) {
     prisma.payment.findMany({ where: { status: PaymentStatus.PAID }, select: { id: true, amountCents: true, paidAt: true } }),
     prisma.financialEntry.findMany({ where: { OR: [{ occurredAt: { gte: range.from, lte: range.to } }, { isFixed: true, occurredAt: { lt: range.from } }] }, include: { createdBy: { select: { name: true } } }, orderBy: { occurredAt: "desc" } }),
     getStoreSalesSummary(range.key),
-    prisma.subscription.findMany({ where: { status: SubscriptionStatus.ACTIVE, isCourtesy: false, createdAt: { lte: range.to }, user: { is: { active: true } } }, select: { id: true, planName: true, priceCents: true, billingPeriod: true, manualMonthlyBilling: true } }),
+    prisma.subscription.findMany({ where: { status: SubscriptionStatus.ACTIVE, isCourtesy: false, frozenAt: null, createdAt: { lte: range.to }, user: { is: { active: true } } }, select: { id: true, planName: true, priceCents: true, billingPeriod: true, manualMonthlyBilling: true } }),
   ]);
   // Custos fixos lançados em meses anteriores se repetem neste mês, no mesmo dia.
   const entries = financialEntries.map((entry) => {

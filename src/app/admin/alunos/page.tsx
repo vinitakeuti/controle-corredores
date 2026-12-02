@@ -20,14 +20,15 @@ const numberFormat = new Intl.NumberFormat("pt-BR");
 function buildStatusFilters(now: Date) {
   return {
     todos: { label: "Todos", where: {} },
-    "em-dia": { label: "Em dia", where: { active: true, leftAt: null, subscription: { status: SubscriptionStatus.ACTIVE, OR: [{ nextBillingAt: null }, { nextBillingAt: { gte: now } }] } } },
+    "em-dia": { label: "Em dia", where: { active: true, leftAt: null, subscription: { status: SubscriptionStatus.ACTIVE, frozenAt: null, OR: [{ nextBillingAt: null }, { nextBillingAt: { gte: now } }] } } },
     "em-atraso": { label: "Em atraso", where: { active: true, subscription: { OR: [{ status: SubscriptionStatus.PAST_DUE }, { nextBillingAt: { lt: now } }] } } },
     pendentes: { label: "Pendentes", where: { active: true, leftAt: null, subscription: { status: SubscriptionStatus.INCOMPLETE } } },
+    congelados: { label: "Congelados", where: { active: true, subscription: { frozenAt: { not: null } } } },
     inativos: { label: "Inativos", where: { active: false } },
   } satisfies Record<string, { label: string; where: Prisma.UserWhereInput }>;
 }
 type StatusFilter = keyof ReturnType<typeof buildStatusFilters>;
-const statusFilterKeys: StatusFilter[] = ["todos", "em-dia", "em-atraso", "pendentes", "inativos"];
+const statusFilterKeys: StatusFilter[] = ["todos", "em-dia", "em-atraso", "pendentes", "congelados", "inativos"];
 
 const sortOptions = {
   nome: { label: "Nome (A–Z)", orderBy: [{ name: "asc" }] },
@@ -46,9 +47,10 @@ function buildHref({ page = 1, query = "", status = "todos", sort = "nome" }: { 
   return `/admin/alunos${queryString ? `?${queryString}` : ""}`;
 }
 
-function getStudentStatus(active: boolean, leftAt: Date | null, subscriptionStatus?: SubscriptionStatus, overdue = false, courtesy = false) {
+function getStudentStatus(active: boolean, leftAt: Date | null, subscriptionStatus?: SubscriptionStatus, overdue = false, courtesy = false, frozen = false) {
   if (!active) return "Inativo";
   if (leftAt) return "Desistente";
+  if (frozen) return "Congelado";
   if (subscriptionStatus === SubscriptionStatus.INCOMPLETE) return "Pendente";
   if (subscriptionStatus === SubscriptionStatus.ACTIVE && courtesy) return "Cortesia";
   if (subscriptionStatus === SubscriptionStatus.ACTIVE && overdue) return "Em atraso";
@@ -151,14 +153,14 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                 <th scope="col">Status</th>
               </tr></thead>
               <tbody>{students.map((student) => {
-                const label = getStudentStatus(student.active, student.leftAt, student.subscription?.status, isOverdue(student), Boolean(student.subscription?.isCourtesy));
+                const label = getStudentStatus(student.active, student.leftAt, student.subscription?.status, isOverdue(student), Boolean(student.subscription?.isCourtesy), Boolean(student.subscription?.frozenAt));
                 const note = chargeNote(label, student.subscription?.nextBillingAt, now);
                 return <tr key={student.id}>
                   <td><Link className="row-link" href={`/admin/alunos/${student.id}`}><span className="cell-primary">{student.name}</span><span className="cell-secondary">Abrir perfil</span></Link></td>
                   <td><span className="cell-primary students-email">{student.email}</span><span className="cell-secondary">{student.phone ? formatPhone(student.phone) : "Telefone não informado"}</span></td>
                   <td>{formatShortDate(student.joinedAt)}</td>
                   <td>{formatShortDate(student.payments[0]?.paidAt)}</td>
-                  <td>{student.subscription?.nextBillingAt ? <span className={note?.overdue ? "cell-danger" : undefined}>{formatShortDate(student.subscription.nextBillingAt)}</span> : "—"}</td>
+                  <td>{student.subscription?.frozenAt ? "Congelado" : student.subscription?.nextBillingAt ? <span className={note?.overdue ? "cell-danger" : undefined}>{formatShortDate(student.subscription.nextBillingAt)}</span> : "—"}</td>
                   <td><StatusPill tone={toneForLabel(label)}>{label}</StatusPill></td>
                 </tr>;
               })}</tbody>
@@ -166,7 +168,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
           </div>
           <ul className="data-rows responsive-rows" aria-label={`Alunos, página ${currentPage} de ${totalPages}`}>
             {students.map((student) => {
-              const label = getStudentStatus(student.active, student.leftAt, student.subscription?.status, isOverdue(student), Boolean(student.subscription?.isCourtesy));
+              const label = getStudentStatus(student.active, student.leftAt, student.subscription?.status, isOverdue(student), Boolean(student.subscription?.isCourtesy), Boolean(student.subscription?.frozenAt));
               const note = chargeNote(label, student.subscription?.nextBillingAt, now);
               return <li key={student.id}><Link className="data-row-link" href={`/admin/alunos/${student.id}`}>
                 <span className="row-title">{student.name}</span>
