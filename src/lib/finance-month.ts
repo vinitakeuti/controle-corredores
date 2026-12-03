@@ -2,6 +2,7 @@ import { FinancialEntryType, PaymentStatus, SubscriptionStatus } from "@prisma/c
 import { maceioDateParts } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { contractedMonthlyRevenueCents } from "@/lib/revenue-recognition";
+import { getHyroxSalesSummary } from "@/lib/hyrox-finance";
 import { getStoreSalesSummary } from "@/lib/store-finance";
 
 export type FinanceMonthRange = { from: Date; to: Date; key: string; label: string };
@@ -21,10 +22,11 @@ export function financeMonthRange(value?: string): FinanceMonthRange {
 
 // Números do mês usados pela tela Financeiro e pelo assistente. Uma só conta para os dois.
 export async function loadFinanceMonth(range: FinanceMonthRange) {
-  const [payments, financialEntries, storeSales, activeContracts] = await Promise.all([
+  const [payments, financialEntries, storeSales, hyroxSales, activeContracts] = await Promise.all([
     prisma.payment.findMany({ where: { status: PaymentStatus.PAID }, select: { id: true, amountCents: true, paidAt: true } }),
     prisma.financialEntry.findMany({ where: { OR: [{ occurredAt: { gte: range.from, lte: range.to } }, { isFixed: true, occurredAt: { lt: range.from } }] }, include: { createdBy: { select: { name: true } } }, orderBy: { occurredAt: "desc" } }),
     getStoreSalesSummary(range.key),
+    getHyroxSalesSummary(range.key),
     prisma.subscription.findMany({ where: { status: SubscriptionStatus.ACTIVE, isCourtesy: false, frozenAt: null, createdAt: { lte: range.to }, user: { is: { active: true } } }, select: { id: true, planName: true, priceCents: true, billingPeriod: true, manualMonthlyBilling: true } }),
   ]);
   // Custos fixos lançados em meses anteriores se repetem neste mês, no mesmo dia.
@@ -43,7 +45,7 @@ export async function loadFinanceMonth(range: FinanceMonthRange) {
   const monthCostsCents = monthCosts.reduce((sum, entry) => sum + entry.amountCents, 0);
   const fixedCostsCents = fixedCosts.reduce((sum, entry) => sum + entry.amountCents, 0);
   const costs = monthCostsCents + fixedCostsCents;
-  const cashRevenue = planCash + storeSales.totalCents + otherRevenue;
-  const projectedResult = contractedPlanRevenue + storeSales.totalCents + otherRevenue - costs;
-  return { entries, storeSales, activeContracts, monthPayments, planCash, contractedPlanRevenue, revenueEntries, otherRevenue, monthCosts, fixedCosts, monthCostsCents, fixedCostsCents, costs, cashRevenue, projectedResult };
+  const cashRevenue = planCash + storeSales.totalCents + hyroxSales.totalCents + otherRevenue;
+  const projectedResult = contractedPlanRevenue + storeSales.totalCents + hyroxSales.totalCents + otherRevenue - costs;
+  return { entries, storeSales, hyroxSales, activeContracts, monthPayments, planCash, contractedPlanRevenue, revenueEntries, otherRevenue, monthCosts, fixedCosts, monthCostsCents, fixedCostsCents, costs, cashRevenue, projectedResult };
 }

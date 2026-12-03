@@ -9,6 +9,7 @@ import { requireFeature } from "@/lib/auth";
 import { currentMonthInMaceio, formatCurrency, formatDate, formatTime, greetingForDate, maceioDateParts, paymentMethodLabel } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { contractedMonthlyRevenueCents } from "@/lib/revenue-recognition";
+import { getHyroxSalesSummary } from "@/lib/hyrox-finance";
 import { getStoreSalesSummary } from "@/lib/store-finance";
 
 const numberFormat = new Intl.NumberFormat("pt-BR");
@@ -43,7 +44,7 @@ export default async function AdminPage() {
   // Próximos compromissos: mesma regra de visibilidade da agenda de Demandas (só áreas de que a pessoa participa).
   const canSeeDemands = canAccessFeature(user, "demands");
   const upcomingWhere = { archivedAt: null, completedAt: null, scheduledAt: { gte: now }, workArea: { members: { some: { userId: user.id } } } };
-  const [totalStudents, activeStudents, overdueStudents, pendingStudents, cashPayments, activeSubscriptions, recentPayments, recentStudents, manualRevenue, storeSales, upcoming] = await Promise.all([
+  const [totalStudents, activeStudents, overdueStudents, pendingStudents, cashPayments, activeSubscriptions, recentPayments, recentStudents, manualRevenue, storeSales, hyroxSales, upcoming] = await Promise.all([
     prisma.user.count({ where: { role: UserRole.STUDENT } }),
     prisma.user.count({ where: { role: UserRole.STUDENT, active: true, subscription: { is: { status: SubscriptionStatus.ACTIVE } } } }),
     prisma.user.count({ where: { role: UserRole.STUDENT, active: true, subscription: { is: { OR: [{ status: SubscriptionStatus.PAST_DUE }, { nextBillingAt: { lt: now } }] } } } }),
@@ -54,10 +55,11 @@ export default async function AdminPage() {
     prisma.user.findMany({ where: { role: UserRole.STUDENT, createdAt: { gte: monthStart, lte: now } }, include: { saleOwner: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 8 }),
     prisma.financialEntry.aggregate({ where: { type: FinancialEntryType.REVENUE, occurredAt: { gte: monthStart, lte: now } }, _sum: { amountCents: true } }),
     getStoreSalesSummary(storeMonth),
+    getHyroxSalesSummary(storeMonth),
     canSeeDemands ? prisma.demand.findMany({ where: upcomingWhere, select: { id: true, title: true, scheduledAt: true, workArea: { select: { id: true, name: true } } }, orderBy: { scheduledAt: "asc" }, take: UPCOMING_LIMIT }) : Promise.resolve([]),
   ]);
   const contractedRevenue = contractedMonthlyRevenueCents(activeSubscriptions);
-  const receivedCents = (cashPayments._sum.amountCents ?? 0) + (manualRevenue._sum.amountCents ?? 0) + storeSales.totalCents;
+  const receivedCents = (cashPayments._sum.amountCents ?? 0) + (manualRevenue._sum.amountCents ?? 0) + storeSales.totalCents + hyroxSales.totalCents;
   const isAdmin = user.role === UserRole.ADMIN;
   const canSeeStudents = user.role === UserRole.OPERATOR || canAccessFeature(user, "students");
   const canSeeAnalysis = user.role === UserRole.OPERATOR || canAccessFeature(user, "analysis");
@@ -74,7 +76,7 @@ export default async function AdminPage() {
             <div className="overview-quick-tools"><span className="overview-updated">Atualizado agora</span><FinancialVisibilityToggle /></div>
           </div>
           <div className="metric-strip overview-metrics" data-money={isAdmin ? 2 : 1}>
-            {isAdmin ? <Metric money label={`Recebido em ${currentMonth}`} value={<HideableMoney value={formatCurrency(receivedCents)} />} note="Planos, loja e lançamentos manuais confirmados no mês" /> : null}
+            {isAdmin ? <Metric money label={`Recebido em ${currentMonth}`} value={<HideableMoney value={formatCurrency(receivedCents)} />} note={`Planos, loja${hyroxSales.configured ? ", HYROX" : ""} e lançamentos manuais confirmados no mês`} /> : null}
             <Metric money label={`Receita contratada de ${currentMonth}`} value={<HideableMoney value={formatCurrency(contractedRevenue)} />} note="Mensalidades de todos os contratos ativos, já consideradas no mês inteiro" tone="positive" />
             <Metric label="Alunos ativos" value={numberFormat.format(activeStudents)} note={`${numberFormat.format(totalStudents)} cadastros no total`} href={canSeeStudents ? "/admin/alunos" : undefined} />
             <Metric label="Em atraso" value={numberFormat.format(overdueStudents)} note="Precisam de atenção" href={canSeeAnalysis ? "/admin/analisar?status=overdue" : undefined} tone="danger" />

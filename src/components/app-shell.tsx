@@ -6,7 +6,7 @@ import { MobileNav } from "@/components/mobile-nav";
 import { PlatformTutorial } from "@/components/platform-tutorial";
 import { Icon } from "@/components/ui/icon";
 import { homeHrefFor, navGroupLabels, navGroupOrder, navItemsFor, roleLabel, usesMemberLayout, type NavItem, type ShellSection } from "@/components/shell/nav";
-import { STORE_ADMIN_URL, STORE_URL } from "@/lib/store-url";
+import { HYROX_ADMIN_URL, STORE_ADMIN_URL, STORE_URL } from "@/lib/store-url";
 import { getAssistantName } from "@/lib/ai/settings";
 
 function SidebarLink({ item, current }: { item: NavItem; current: ShellSection }) {
@@ -52,6 +52,7 @@ export async function AppShell({ user, children, current }: { user: SessionUser;
           <ul className="shell-nav-list">
             {user.role === UserRole.ADMIN ? <li><Link className="shell-link" href="/admin/configuracoes" aria-current={current === "settings" ? "page" : undefined}><Icon name="settings" />Configurações</Link></li> : null}
             {user.role === UserRole.ADMIN ? <li><a className="shell-link" href={STORE_ADMIN_URL} target="_blank" rel="noreferrer"><Icon name="store" />Admin da loja<Icon name="external" className="icon-external" /><span className="visually-hidden"> (abre em nova aba)</span></a></li> : null}
+            {user.role === UserRole.ADMIN ? <li><a className="shell-link" href={HYROX_ADMIN_URL} target="_blank" rel="noreferrer"><Icon name="trophy" />Admin HYROX<Icon name="external" className="icon-external" /><span className="visually-hidden"> (abre em nova aba)</span></a></li> : null}
             {user.active && user.role !== UserRole.PARTNER ? <li><button className="shell-link" type="button" data-open-tutorial><Icon name="help" />Tutorial</button></li> : null}
           </ul>
           <div className="shell-account" data-tutorial-anchor="account-menu">

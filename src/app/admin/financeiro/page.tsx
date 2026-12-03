@@ -96,7 +96,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const range = financeMonthRange(params.month);
   const filter: LedgerFilter = params.tipo === "entradas" || params.tipo === "variaveis" || params.tipo === "fixos" ? params.tipo : "todos";
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
-  const { entries, storeSales, activeContracts, monthPayments, planCash, contractedPlanRevenue, revenueEntries, otherRevenue, monthCosts, fixedCosts, monthCostsCents, fixedCostsCents, costs, cashRevenue, projectedResult } = await loadFinanceMonth(range);
+  const { entries, storeSales, hyroxSales, activeContracts, monthPayments, planCash, contractedPlanRevenue, revenueEntries, otherRevenue, monthCosts, fixedCosts, monthCostsCents, fixedCostsCents, costs, cashRevenue, projectedResult } = await loadFinanceMonth(range);
   const canManageEntries = user.role === UserRole.ADMIN;
 
   // Lançamentos: um só livro do mês, com filtro por tipo, busca e páginas (estado na URL).
@@ -126,9 +126,9 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   return <AppShell user={user} current="finance">
     <PageHeader context={{ label: "Gestão financeira" }} title="Financeiro." lead={`Entradas, saídas e resultado de ${range.label}.`} actions={<><FinanceMonthPicker value={range.key} /><FinancialEntryActions month={range.key} /></>} />
     <div className="metric-strip finance-summary" data-count={3}>
-      <div className="metric" data-tone="positive"><span className="metric-label">Entradas recebidas</span><strong className="metric-value">{formatCurrency(cashRevenue)}</strong><span className="metric-note">Planos, loja e lançamentos confirmados</span></div>
+      <div className="metric" data-tone="positive"><span className="metric-label">Entradas recebidas</span><strong className="metric-value">{formatCurrency(cashRevenue)}</strong><span className="metric-note">Planos, loja{hyroxSales.configured ? ", HYROX" : ""} e lançamentos confirmados</span></div>
       <div className="metric"><span className="metric-label">Saídas do mês</span><strong className="metric-value">{formatCurrency(costs)}</strong><span className="metric-note">{formatCurrency(monthCostsCents)} variáveis · {formatCurrency(fixedCostsCents)} fixas</span></div>
-      <div className="metric" data-tone={projectedResult < 0 ? "danger" : "positive"}><span className="metric-label">Resultado projetado</span><strong className="metric-value">{formatCurrency(projectedResult)}</strong><span className="metric-note">Receita dos contratos, loja e lançamentos menos saídas</span></div>
+      <div className="metric" data-tone={projectedResult < 0 ? "danger" : "positive"}><span className="metric-label">Resultado projetado</span><strong className="metric-value">{formatCurrency(projectedResult)}</strong><span className="metric-note">Receita dos contratos, loja{hyroxSales.configured ? ", HYROX" : ""} e lançamentos menos saídas</span></div>
     </div>
 
     <section className="section-block fin-statement" aria-labelledby="finance-statement-title">
@@ -139,6 +139,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
           <ul className="fin-lines">
             <li><div className="fin-line"><span className="fin-line-copy"><strong>Planos</strong><small>{salesLabel(monthPayments.length)} · pagamentos confirmados</small></span><span className="fin-line-amount">{formatCurrency(planCash)}</span></div></li>
             <li><div className="fin-line"><span className="fin-line-copy"><strong>Loja</strong><small>{salesLabel(storeSales.count)} · Pedidos pagos</small></span><span className="fin-line-amount">{formatCurrency(storeSales.totalCents)}</span></div></li>
+            {hyroxSales.configured ? <li><div className="fin-line"><span className="fin-line-copy"><strong>Planilhas de HYROX</strong><small>{salesLabel(hyroxSales.count)} · Pré-inscrições pagas</small></span><span className="fin-line-amount">{formatCurrency(hyroxSales.totalCents)}</span></div></li> : null}
             <li><Link className="fin-line" href={ledgerHref({ tipo: "entradas", q: "", pagina: 1 })}><span className="fin-line-copy"><strong>Outras entradas</strong><small>{countLabel(revenueEntries.length, "lançamento manual", "lançamentos manuais")}</small></span><span className="fin-line-amount">{formatCurrency(otherRevenue)}</span><Icon name="chevronRight" className="icon-sm" /></Link></li>
           </ul>
         </div>

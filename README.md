@@ -70,6 +70,19 @@ O início e o fim automáticos rodam na mesma verificação horária dos lembret
 
 As proteções iniciais incluem rate limit de login em memória, comparação de senha contra hash dummy para reduzir enumeração por tempo, tokens de sessão armazenados apenas como HMAC no banco, validação de origem em POSTs, headers de segurança, respostas sem cache em autenticação/pagamentos e container sem root. Para múltiplas réplicas, substitua o rate limit em memória por Redis ou outro armazenamento compartilhado.
 
+## Planilhas de HYROX
+
+O painel das planilhas de HYROX (`pacelabcoaching.com/hyrox/admin`) é um serviço à parte, com banco próprio. Quem é administrador ou gerente ativo aqui entra lá com o mesmo e-mail e senha: o HYROX consulta a rota `POST /api/hyrox/admin-login`, autenticada pelo segredo `HYROX_AUTH_SHARED_SECRET`.
+
+O Financeiro mostra as pré-inscrições pagas do mês numa linha própria, "Planilhas de HYROX", somada às entradas recebidas e ao resultado projetado, como a loja. Configure no serviço da gestão:
+
+```text
+HYROX_AUTH_SHARED_SECRET=o-mesmo-valor-configurado-no-hyrox
+HYROX_FINANCE_SUMMARY_URL=https://pacelabcoaching.com/hyrox/api/internal/finance-summary
+```
+
+Sem essas variáveis, a linha do HYROX não aparece e nada muda no Financeiro.
+
 ## Appmax
 
 A integração cria ou atualiza o cliente, cria o pedido e processa Pix, boleto ou cartão. O cartão é tokenizado diretamente no navegador pelo Appmax JS; número e CVV não passam pelo servidor da aplicação.
