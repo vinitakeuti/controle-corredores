@@ -39,9 +39,9 @@ Telas da equipe (`src/app/admin/...`):
 - Visão geral, com valores financeiros que podem ser ocultados;
 - Demandas: quadro por área, com colunas, pastas, agenda e arquivo;
 - Vendas e análise de vendas;
-- Alunos: lista, novo aluno e perfil (condição comercial, cortesia, inativação, link de redefinição de senha, termo);
+- Alunos: lista, novo aluno e perfil (condição comercial, cortesia, congelamento, registro de estorno, inativação, link de redefinição de senha, termo);
 - Analisar dados: atraso e vencimentos, com filtros;
-- Financeiro: receitas, despesas fixas e variáveis, receita contratada × caixa, vendas da loja;
+- Financeiro: receitas, estornos de planos, despesas fixas e variáveis, receita contratada × caixa, vendas da loja;
 - Planos, Cobranças, Integrações (Appmax e Asaas);
 - Configurações (só ADMIN): abas Equipe e E-mails (teste de modelos e registro de envios);
 - Sem acesso.

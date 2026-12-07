@@ -68,6 +68,18 @@ Quando o aluno não pode treinar (lesão ou outra intercorrência), o plano pode
 
 O início e o fim automáticos rodam na mesma verificação horária dos lembretes de cobrança.
 
+## Estornos
+
+O estorno é feito no Asaas ou na Appmax. Depois, um administrador registra o valor na gestão: perfil do aluno, "Pagamentos confirmados", botão "Registrar estorno" no pagamento. O registro não chama o gateway e nada é estornado de novo.
+
+- **Valor:** total ou parcial, até o que falta estornar do pagamento. Num pagamento parcelado no cartão, o campo "Parcelas que ficam" calcula o estorno das outras parcelas (ex.: plano anual em 12x, 3 parcelas ficam, estorno de 9). Confira com o valor do gateway.
+- **Data:** o dia do estorno, entre o pagamento e hoje.
+- **Plano:** com o aluno ativo, é preciso escolher. "Encerrar o plano" inativa o aluno no mesmo passo, como "Inativar aluno" (assinatura cancelada, Pix Automático cancelado no Asaas, links revogados). "Manter o plano" não muda nada, para um acerto de valor.
+- **Financeiro:** o pagamento continua no mês em que foi pago. O estorno sai das entradas recebidas do mês em que aconteceu, numa linha "Estornos de planos" com a lista de quem recebeu o dinheiro de volta. A Visão geral desconta do recebido no mês. O resultado projetado não muda, porque os meses devolvidos nunca entraram na receita contratada.
+- **Gateway:** com estorno registrado, o pagamento segue pago na gestão, mesmo que o Asaas mostre a 1ª parcela como estornada. Um pagamento estornado pelo gateway sem registro continua fora das entradas, como antes; se o estorno foi só de uma parte, registre o valor e o que ficou volta a contar.
+- **Comissão:** a comissão de quem vendeu o plano não muda com o estorno (decisão do usuário em 2026-12-06).
+- **Desfazer:** um registro feito por engano pode ser desfeito no mesmo lugar. O valor volta a contar nas entradas; o plano e o acesso não mudam.
+
 As proteções iniciais incluem rate limit de login em memória, comparação de senha contra hash dummy para reduzir enumeração por tempo, tokens de sessão armazenados apenas como HMAC no banco, validação de origem em POSTs, headers de segurança, respostas sem cache em autenticação/pagamentos e container sem root. Para múltiplas réplicas, substitua o rate limit em memória por Redis ou outro armazenamento compartilhado.
 
 ## Planilhas de HYROX

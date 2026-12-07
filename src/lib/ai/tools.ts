@@ -324,7 +324,7 @@ const tools: AssistantTool[] = [
   {
     name: "resumo_financeiro",
     label: "Consultou o financeiro",
-    description: "Resumo financeiro de um mês, com os mesmos números da tela Financeiro: entradas recebidas (planos, loja, planilhas de HYROX, outras), saídas (variáveis e fixas) e resultado projetado.",
+    description: "Resumo financeiro de um mês, com os mesmos números da tela Financeiro: entradas recebidas (planos, estornos de planos, loja, planilhas de HYROX, outras), saídas (variáveis e fixas) e resultado projetado.",
     parameters: { type: "object", properties: { mes: { type: "string", description: "AAAA-MM. Padrão: mês atual." } }, additionalProperties: false },
     audiences: STAFF,
     allowed: can("finance"),
@@ -335,11 +335,11 @@ const tools: AssistantTool[] = [
       return {
         mes: range.label,
         entradasRecebidas: formatCurrency(month.cashRevenue),
-        entradas: { planos: formatCurrency(month.planCash), pagamentosDePlano: month.monthPayments.length, loja: formatCurrency(month.storeSales.totalCents), pedidosDaLoja: month.storeSales.count, ...(month.hyroxSales.configured ? { planilhasDeHyrox: formatCurrency(month.hyroxSales.totalCents), preInscricoesHyroxPagas: month.hyroxSales.count } : {}), outrasEntradas: formatCurrency(month.otherRevenue) },
+        entradas: { planos: formatCurrency(month.planCash), pagamentosDePlano: month.monthPayments.length, ...(month.refunds.length ? { estornosDePlanos: `−${formatCurrency(month.planRefunds)}`, estornosRegistrados: month.refunds.length } : {}), loja: formatCurrency(month.storeSales.totalCents), pedidosDaLoja: month.storeSales.count, ...(month.hyroxSales.configured ? { planilhasDeHyrox: formatCurrency(month.hyroxSales.totalCents), preInscricoesHyroxPagas: month.hyroxSales.count } : {}), outrasEntradas: formatCurrency(month.otherRevenue) },
         saidas: { total: formatCurrency(month.costs), variaveis: formatCurrency(month.monthCostsCents), fixas: formatCurrency(month.fixedCostsCents) },
         receitaContratadaDePlanos: formatCurrency(month.contractedPlanRevenue), contratosAtivos: month.activeContracts.length,
         resultadoProjetado: formatCurrency(month.projectedResult),
-        observacao: "Resultado projetado = receita contratada dos planos + loja + planilhas de HYROX + outras entradas − saídas.",
+        observacao: "Entradas recebidas já descontam os estornos registrados no mês. Resultado projetado = receita contratada dos planos + loja + planilhas de HYROX + outras entradas − saídas (os meses devolvidos num estorno nunca entraram na receita contratada).",
       };
     },
   },

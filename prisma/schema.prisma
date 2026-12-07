@@ -333,20 +333,20 @@ model Subscription {
 }
 
 model Payment {
-  id                  String        @id @default(cuid())
+  id                  String          @id @default(cuid())
   userId              String
   subscriptionId      String?
   paymentLinkId       String?
-  requestKey          String?       @unique
+  requestKey          String?         @unique
   amountCents         Int
-  installmentCount    Int           @default(1)
-  status              PaymentStatus @default(PENDING)
+  installmentCount    Int             @default(1)
+  status              PaymentStatus   @default(PENDING)
   method              PaymentMethod
   dueAt               DateTime
   expiresAt           DateTime?
   paidAt              DateTime?
-  recurringRequested  Boolean       @default(false)
-  provider            String        @default("APPMAX")
+  recurringRequested  Boolean         @default(false)
+  provider            String          @default("APPMAX")
   providerOrderId     String?
   providerPaymentId   String?
   providerStatus      String?
@@ -356,17 +356,39 @@ model Payment {
   boletoUrl           String?
   boletoDigitableLine String?
   lastError           String?
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
-  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  subscription        Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
-  paymentLink         PaymentLink?  @relation(fields: [paymentLinkId], references: [id], onDelete: SetNull)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  user                User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription        Subscription?   @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  paymentLink         PaymentLink?    @relation(fields: [paymentLinkId], references: [id], onDelete: SetNull)
+  refunds             PaymentRefund[]
 
   @@unique([provider, providerOrderId])
   @@index([userId, createdAt])
   @@index([status, dueAt])
   @@index([expiresAt])
   @@index([paymentLinkId])
+}
+
+// Estorno feito no Asaas ou na Appmax e registrado na gestão (total ou parcial).
+// O pagamento continua no mês em que foi pago; o estorno sai das entradas do
+// mês em que aconteceu, como o débito na conta do gateway.
+model PaymentRefund {
+  id            String   @id @default(cuid())
+  paymentId     String
+  amountCents   Int
+  // Dia do estorno em Maceió, gravado ao meio-dia local (15:00 UTC).
+  refundedAt    DateTime
+  reason        String?
+  // "STAFF": registrado pela equipe. "PROVIDER": restante estornado depois no gateway.
+  source        String   @default("STAFF")
+  createdById   String?
+  createdByName String
+  createdAt     DateTime @default(now())
+  payment       Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@index([refundedAt])
 }
 
 model GatewayEvent {

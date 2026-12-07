@@ -30,6 +30,7 @@ import { getActivePaymentProvider } from "@/lib/integration-directory";
 import { sendPaymentNotification } from "@/lib/email";
 import { periodMonths, subscriptionChargeCents, subscriptionCycleMonths } from "@/lib/plan-billing";
 import { firstMonthDiscountCents, firstPaymentDiscount, onPaymentPaid, onPaymentRefunded } from "@/lib/influencers";
+import { hasRegisteredRefund } from "@/lib/payment-refunds";
 import { prisma } from "@/lib/prisma";
 
 export type AppmaxPaymentMethod = "PIX" | "BOLETO" | "CARD";
@@ -646,9 +647,11 @@ export async function synchronizeAppmaxOrder(orderId: string, eventName?: string
   let notification: "paid" | "failed" | null = null;
   const updated = await prisma.$transaction(async (transaction) => {
     const current = await transaction.payment.findUniqueOrThrow({ where: { id: payment.id } });
+    // Estorno parcial registrado pela equipe: o registro vale e o pagamento segue pago.
+    const refundedNow = refunded && !(current.status === PaymentStatus.PAID && await hasRegisteredRefund(transaction, current.id));
     let nextStatus = current.status;
     if (current.status === PaymentStatus.REFUNDED) nextStatus = PaymentStatus.REFUNDED;
-    else if (refunded) nextStatus = PaymentStatus.REFUNDED;
+    else if (refundedNow) nextStatus = PaymentStatus.REFUNDED;
     else if (paid) nextStatus = PaymentStatus.PAID;
     else if (expired) nextStatus = PaymentStatus.EXPIRED;
     else if (failed) nextStatus = PaymentStatus.FAILED;
@@ -692,10 +695,10 @@ export async function synchronizeAppmaxOrder(orderId: string, eventName?: string
           data: { status: "COMPLETED", completedAt: paidAt },
         });
       }
-    } else if (current.subscriptionId && (refunded || failed || expired)) {
+    } else if (current.subscriptionId && (refundedNow || failed || expired)) {
       const subscription = await transaction.subscription.findUnique({ where: { id: current.subscriptionId } });
       const shouldMarkPastDue = subscription?.status === SubscriptionStatus.ACTIVE
-        && (refunded || Boolean(subscription.nextBillingAt && subscription.nextBillingAt <= new Date()));
+        && (refundedNow || Boolean(subscription.nextBillingAt && subscription.nextBillingAt <= new Date()));
       if (shouldMarkPastDue) {
         await transaction.subscription.updateMany({
           where: { id: current.subscriptionId, status: { not: SubscriptionStatus.CANCELED }, user: { is: { active: true } } },
@@ -753,8 +756,11 @@ export async function synchronizeAsaasPayment(paymentId: string, eventName?: str
   let notification: "paid" | "failed" | null = null;
   const updated = await prisma.$transaction(async (transaction) => {
     const current = await transaction.payment.findUniqueOrThrow({ where: { id: payment.id } });
+    // Estorno parcial registrado pela equipe (ex.: parcelas restantes de um plano no cartão):
+    // o registro vale e o pagamento segue pago, mesmo que a 1ª parcela apareça estornada.
+    const refundedNow = refunded && !(current.status === PaymentStatus.PAID && await hasRegisteredRefund(transaction, current.id));
     let nextStatus = current.status;
-    if (refunded) nextStatus = PaymentStatus.REFUNDED;
+    if (refundedNow) nextStatus = PaymentStatus.REFUNDED;
     else if (paid) nextStatus = PaymentStatus.PAID;
     else if (current.status === PaymentStatus.PAID) nextStatus = PaymentStatus.PAID;
     else if (current.status === PaymentStatus.REFUNDED) nextStatus = PaymentStatus.REFUNDED;
@@ -799,10 +805,10 @@ export async function synchronizeAsaasPayment(paymentId: string, eventName?: str
           data: { status: "COMPLETED", completedAt: paidAt },
         });
       }
-    } else if (current.subscriptionId && (refunded || failed || expired)) {
+    } else if (current.subscriptionId && (refundedNow || failed || expired)) {
       const subscription = await transaction.subscription.findUnique({ where: { id: current.subscriptionId } });
       const shouldMarkPastDue = subscription?.status === SubscriptionStatus.ACTIVE
-        && (refunded || Boolean(subscription.nextBillingAt && subscription.nextBillingAt <= new Date()));
+        && (refundedNow || Boolean(subscription.nextBillingAt && subscription.nextBillingAt <= new Date()));
       if (shouldMarkPastDue) {
         await transaction.subscription.updateMany({
           where: { id: current.subscriptionId, status: { not: SubscriptionStatus.CANCELED }, user: { is: { active: true } } },

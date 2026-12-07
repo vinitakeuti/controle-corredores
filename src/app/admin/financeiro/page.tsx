@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { requireFeature } from "@/lib/auth";
-import { formatCurrency, formatShortDate } from "@/lib/format";
+import { formatCurrency, formatShortDate, paymentMethodLabel } from "@/lib/format";
 import { financeMonthRange, loadFinanceMonth } from "@/lib/finance-month";
 
 type SearchParams = { month?: string; tipo?: string; q?: string; pagina?: string };
@@ -90,13 +90,32 @@ function PlanRevenueComposition({ contracts, totalCents, monthLabel }: { contrac
   </details>;
 }
 
+type MonthRefund = Awaited<ReturnType<typeof loadFinanceMonth>>["refunds"][number];
+
+// Estornos do mês: quem recebeu o dinheiro de volta, de qual pagamento e por quê.
+function MonthRefunds({ refunds, totalCents, monthLabel }: { refunds: MonthRefund[]; totalCents: number; monthLabel: string }) {
+  return <div className="fin-refunds" id="estornos">
+    <div className="fin-refunds-head"><h3>Estornos de {monthLabel}</h3><span className="fin-line-amount" data-kind="cost">−{formatCurrency(totalCents)}</span></div>
+    <p className="field-hint">Saem das entradas deste mês. O pagamento original continua no mês em que foi pago.</p>
+    <ul className="ledger ledger-compact">{refunds.map((refund) => {
+      const payment = refund.payment;
+      const paidWith = `${paymentMethodLabel(payment.method)}${payment.installmentCount > 1 ? ` em ${payment.installmentCount}x` : ""}`;
+      const meta = [`Pagamento de ${formatShortDate(payment.paidAt)} · ${paidWith} · ${formatCurrency(payment.amountCents)}`, refund.reason, `registrado por ${refund.createdByName}`].filter(Boolean).join(" · ");
+      return <li className="ledger-row" key={refund.id}><div className="ledger-row-content">
+        <span className="ledger-copy"><strong><Link className="fin-refund-link" href={`/admin/alunos/${payment.user.id}`}>{payment.user.name}</Link></strong><small>{formatShortDate(refund.refundedAt)} · {meta}</small></span>
+        <span className="ledger-amount" data-kind="cost">−{formatCurrency(refund.amountCents)}</span>
+      </div></li>;
+    })}</ul>
+  </div>;
+}
+
 export default async function FinancePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const user = await requireFeature("finance");
   const params = await searchParams;
   const range = financeMonthRange(params.month);
   const filter: LedgerFilter = params.tipo === "entradas" || params.tipo === "variaveis" || params.tipo === "fixos" ? params.tipo : "todos";
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
-  const { entries, storeSales, hyroxSales, activeContracts, monthPayments, planCash, contractedPlanRevenue, revenueEntries, otherRevenue, monthCosts, fixedCosts, monthCostsCents, fixedCostsCents, costs, cashRevenue, projectedResult } = await loadFinanceMonth(range);
+  const { entries, storeSales, hyroxSales, activeContracts, monthPayments, planCash, refunds, planRefunds, contractedPlanRevenue, revenueEntries, otherRevenue, monthCosts, fixedCosts, monthCostsCents, fixedCostsCents, costs, cashRevenue, projectedResult } = await loadFinanceMonth(range);
   const canManageEntries = user.role === UserRole.ADMIN;
 
   // Lançamentos: um só livro do mês, com filtro por tipo, busca e páginas (estado na URL).
@@ -126,7 +145,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   return <AppShell user={user} current="finance">
     <PageHeader context={{ label: "Gestão financeira" }} title="Financeiro." lead={`Entradas, saídas e resultado de ${range.label}.`} actions={<><FinanceMonthPicker value={range.key} /><FinancialEntryActions month={range.key} /></>} />
     <div className="metric-strip finance-summary" data-count={3}>
-      <div className="metric" data-tone="positive"><span className="metric-label">Entradas recebidas</span><strong className="metric-value">{formatCurrency(cashRevenue)}</strong><span className="metric-note">Planos, loja{hyroxSales.configured ? ", HYROX" : ""} e lançamentos confirmados</span></div>
+      <div className="metric" data-tone="positive"><span className="metric-label">Entradas recebidas</span><strong className="metric-value">{formatCurrency(cashRevenue)}</strong><span className="metric-note">Planos, loja{hyroxSales.configured ? ", HYROX" : ""} e lançamentos confirmados{refunds.length ? ", menos estornos" : ""}</span></div>
       <div className="metric"><span className="metric-label">Saídas do mês</span><strong className="metric-value">{formatCurrency(costs)}</strong><span className="metric-note">{formatCurrency(monthCostsCents)} variáveis · {formatCurrency(fixedCostsCents)} fixas</span></div>
       <div className="metric" data-tone={projectedResult < 0 ? "danger" : "positive"}><span className="metric-label">Resultado projetado</span><strong className="metric-value">{formatCurrency(projectedResult)}</strong><span className="metric-note">Receita dos contratos, loja{hyroxSales.configured ? ", HYROX" : ""} e lançamentos menos saídas</span></div>
     </div>
@@ -138,6 +157,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
           <div className="fin-group-head"><h3>Entradas recebidas</h3><span className="fin-group-total" data-kind="income">{formatCurrency(cashRevenue)}</span></div>
           <ul className="fin-lines">
             <li><div className="fin-line"><span className="fin-line-copy"><strong>Planos</strong><small>{salesLabel(monthPayments.length)} · pagamentos confirmados</small></span><span className="fin-line-amount">{formatCurrency(planCash)}</span></div></li>
+            {refunds.length ? <li><a className="fin-line" href="#estornos"><span className="fin-line-copy"><strong>Estornos de planos</strong><small>{countLabel(refunds.length, "estorno registrado", "estornos registrados")} · devolvido no mês</small></span><span className="fin-line-amount" data-kind="cost">−{formatCurrency(planRefunds)}</span><Icon name="chevronRight" className="icon-sm" /></a></li> : null}
             <li><div className="fin-line"><span className="fin-line-copy"><strong>Loja</strong><small>{salesLabel(storeSales.count)} · Pedidos pagos</small></span><span className="fin-line-amount">{formatCurrency(storeSales.totalCents)}</span></div></li>
             {hyroxSales.configured ? <li><div className="fin-line"><span className="fin-line-copy"><strong>Planilhas de HYROX</strong><small>{salesLabel(hyroxSales.count)} · Pré-inscrições pagas</small></span><span className="fin-line-amount">{formatCurrency(hyroxSales.totalCents)}</span></div></li> : null}
             <li><Link className="fin-line" href={ledgerHref({ tipo: "entradas", q: "", pagina: 1 })}><span className="fin-line-copy"><strong>Outras entradas</strong><small>{countLabel(revenueEntries.length, "lançamento manual", "lançamentos manuais")}</small></span><span className="fin-line-amount">{formatCurrency(otherRevenue)}</span><Icon name="chevronRight" className="icon-sm" /></Link></li>
@@ -151,6 +171,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
           </ul>
         </div>
       </div>
+      {refunds.length ? <MonthRefunds refunds={refunds} totalCents={planRefunds} monthLabel={range.label} /> : null}
       <PlanRevenueComposition contracts={activeContracts} totalCents={contractedPlanRevenue} monthLabel={range.label} />
     </section>
 

@@ -21,6 +21,7 @@ const toneByLabel: Record<string, Tone> = {
   "Cancelada": "neutral",
   "Expirado": "neutral",
   "Estornado": "neutral",
+  "Estorno parcial": "info",
   "Novo envio solicitado": "danger",
   "Aguardando pagamento": "warning",
   "Pagamento pendente": "warning",

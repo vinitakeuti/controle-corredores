@@ -6,6 +6,7 @@ import { StudentBillingControls } from "@/components/student-billing-controls";
 import { StudentAccountStatusControl } from "@/components/student-account-status-control";
 import { StudentPasswordResetLink } from "@/components/student-password-reset-link";
 import { StudentPlanFreeze } from "@/components/student-plan-freeze";
+import { StudentPayments, type StudentPaymentRow } from "@/components/student-payments";
 import { LiabilityTermReview } from "@/components/liability-term-review";
 import { liabilityTermStatusLabel } from "@/components/liability-term-labels";
 import { PageHeader } from "@/components/ui/page-header";
@@ -16,7 +17,7 @@ import { appmaxRecurrenceToCancel, freezeBlocker, getPlanFreezeOverview, pixAuto
 import { StudentReferralControl } from "@/components/student-referral-control";
 import { commissionRule, getMarketingSettings, influencerTypeLabel, ruleSummary } from "@/lib/influencers";
 import { requireFeature } from "@/lib/auth";
-import { calculateAge, formatCpf, formatCurrency, formatDate, formatPhone, paymentLabel, paymentMethodLabel, subscriptionLabel } from "@/lib/format";
+import { calculateAge, formatCpf, formatCurrency, formatDate, formatPhone, subscriptionLabel } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { getStaffPlans } from "@/lib/plans";
 
@@ -24,7 +25,7 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
   const user = await requireFeature("students");
   const { id } = await params;
   const [student, plans, influencers] = await Promise.all([
-    prisma.user.findUnique({ where: { id }, include: { subscription: { include: { plan: { include: { service: true } } } }, payments: { where: { status: PaymentStatus.PAID }, orderBy: { paidAt: "asc" } }, influencer: true, referredBy: { select: { id: true, couponCode: true, active: true, user: { select: { name: true } } } } } }),
+    prisma.user.findUnique({ where: { id }, include: { subscription: { include: { plan: { include: { service: true } } } }, payments: { where: { status: { in: [PaymentStatus.PAID, PaymentStatus.REFUNDED] }, paidAt: { not: null } }, orderBy: { paidAt: "asc" }, include: { refunds: { orderBy: [{ refundedAt: "asc" }, { createdAt: "asc" }] } } }, influencer: true, referredBy: { select: { id: true, couponCode: true, active: true, user: { select: { name: true } } } } } }),
     getStaffPlans(),
     prisma.influencer.findMany({ where: { active: true, userId: { not: id } }, select: { id: true, couponCode: true, user: { select: { name: true } } }, orderBy: { couponCode: "asc" } }),
   ]);
@@ -47,7 +48,17 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
   const currentValue = subscription?.isCourtesy ? "Cortesia" : subscription ? formatCurrency(subscription.priceCents) : "—";
   const priceKind = subscription?.isCourtesy ? "Cortesia" : subscription?.hasCustomPrice ? "Valor exclusivo" : subscription?.plan?.isHidden ? "Condição especial" : "Valor do plano";
   const planLabel = !subscription?.plan ? "Ainda não escolhido" : !subscription.plan.name ? periodLabel[subscription.plan.period] : subscription.plan.isCourtesy ? `${subscription.plan.name} (oculto)` : `${subscription.plan.name} · ${periodLabel[subscription.plan.period]} (oculto)`;
-  const paymentsNewestFirst = student.payments.slice().reverse();
+  const providerNames: Record<string, string> = { ASAAS: "Asaas", APPMAX: "Appmax" };
+  const paymentRows: StudentPaymentRow[] = student.payments.slice().reverse().map((payment) => ({
+    id: payment.id,
+    paidKey: dateKeyInMaceio(payment.paidAt ?? payment.createdAt),
+    method: payment.method,
+    amountCents: payment.amountCents,
+    installmentCount: payment.installmentCount,
+    status: payment.status,
+    providerName: providerNames[payment.provider] ?? "gateway",
+    refunds: payment.refunds.map((refund) => ({ id: refund.id, amountCents: refund.amountCents, refundedOnKey: dateKeyInMaceio(refund.refundedAt), reason: refund.reason, createdByName: refund.createdByName })),
+  }));
 
   return (
     <AppShell user={user} current="students">
@@ -114,21 +125,7 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
 
       <LiabilityTermReview studentId={student.id} status={termStatus} fileName={student.liabilityTermFileName} submittedAt={student.liabilityTermSubmittedAt ? formatDate(student.liabilityTermSubmittedAt) : null} reviewedAt={student.liabilityTermReviewedAt ? formatDate(student.liabilityTermReviewedAt) : null} reviewNote={student.liabilityTermReviewNote} hasSignedPdf={Boolean(student.liabilityTermSignedPdf)} />
 
-      <section className="section-block" aria-labelledby="profile-payments">
-        <div className="section-head"><div><h2 className="section-title" id="profile-payments">Pagamentos confirmados</h2><p className="section-lead">{student.payments.length} {student.payments.length === 1 ? "lançamento encontrado" : "lançamentos encontrados"}.</p></div></div>
-        {student.payments.length ? <>
-          <div className="data-table-wrap profile-payments-table">
-            <table className="data-table">
-              <caption className="visually-hidden">Pagamentos confirmados de {student.name}</caption>
-              <thead><tr><th scope="col">Data</th><th scope="col">Método</th><th scope="col" className="num">Valor</th><th scope="col">Status</th></tr></thead>
-              <tbody>{paymentsNewestFirst.map((payment) => <tr key={payment.id}><td>{formatDate(payment.paidAt)}</td><td>{paymentMethodLabel(payment.method)}</td><td className="num">{formatCurrency(payment.amountCents)}</td><td><StatusPill tone={toneForLabel(paymentLabel(payment.status))}>{paymentLabel(payment.status)}</StatusPill></td></tr>)}</tbody>
-            </table>
-          </div>
-          <ul className="data-rows profile-payments-rows" aria-label={`Pagamentos confirmados de ${student.name}`}>
-            {paymentsNewestFirst.map((payment) => <li key={payment.id}><span className="row-title">{formatCurrency(payment.amountCents)}</span><StatusPill tone={toneForLabel(paymentLabel(payment.status))}>{paymentLabel(payment.status)}</StatusPill><span className="row-meta"><span>{formatDate(payment.paidAt)}</span><span>{paymentMethodLabel(payment.method)}</span></span></li>)}
-          </ul>
-        </> : <div className="state-empty"><strong>Nenhum pagamento confirmado.</strong><p>Os pagamentos confirmados deste aluno aparecem nesta lista.</p></div>}
-      </section>
+      <StudentPayments studentId={student.id} studentName={student.name} studentFirstName={student.name.split(" ")[0]} studentActive={student.active} canRefund={user.role === UserRole.ADMIN} todayKey={dateKeyInMaceio(new Date())} payments={paymentRows} />
 
       <StudentAccountStatusControl studentId={student.id} initialActive={student.active} canManage={user.role === UserRole.ADMIN} />
 

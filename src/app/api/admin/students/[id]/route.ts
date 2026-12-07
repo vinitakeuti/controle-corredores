@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { PaymentLinkStatus, PaymentMethod, SubscriptionStatus, UserRole } from "@prisma/client";
 import { cancelAsaasAutomaticPixAuthorization } from "@/lib/asaas";
-import { closeOpenPlanFreezes } from "@/lib/plan-freeze";
+import { applyStudentDeactivation, cancelRecurrenceBeforeDeactivation } from "@/lib/student-deactivation";
 import { parseAmountCents } from "@/lib/billing";
 import { subscriptionChargeCents } from "@/lib/plan-billing";
 import { findStaffPlan, planDisplayName } from "@/lib/plans";
@@ -33,32 +33,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (typeof nextActive !== "boolean") return NextResponse.json({ error: "Situação do aluno inválida." }, { status: 400, headers: noStoreHeaders() });
       if (student.active === nextActive) return NextResponse.json({ active: student.active, unchanged: true }, { headers: noStoreHeaders() });
 
-      if (!nextActive && student.subscription?.asaasPixAuthorizationId && !["CANCELLED", "EXPIRED", "REFUSED"].includes(student.subscription.asaasPixAuthorizationStatus ?? "")) {
-        await cancelAsaasAutomaticPixAuthorization(student.subscription.asaasPixAuthorizationId);
-      }
+      if (!nextActive) await cancelRecurrenceBeforeDeactivation(student.subscription);
 
       const now = new Date();
       await prisma.$transaction(async (transaction) => {
-        await transaction.user.update({ where: { id: student.id }, data: { active: nextActive, leftAt: nextActive ? null : now } });
-        await transaction.session.deleteMany({ where: { userId: student.id } });
         if (!nextActive) {
-          await transaction.paymentLink.updateMany({ where: { userId: student.id, status: PaymentLinkStatus.OPEN }, data: { status: PaymentLinkStatus.REVOKED } });
-          if (student.subscription) {
-            await closeOpenPlanFreezes(transaction, student.subscription.id, `${staff.name} (inativação)`, now);
-            await transaction.subscription.update({
-              where: { id: student.subscription.id },
-              data: {
-                status: SubscriptionStatus.CANCELED,
-                nextBillingAt: null,
-                frozenAt: null,
-                recurringEnabled: false,
-                recurringMethod: null,
-                automaticPixEnabled: false,
-                asaasPixAuthorizationStatus: student.subscription.asaasPixAuthorizationId ? "CANCELLED" : student.subscription.asaasPixAuthorizationStatus,
-              },
-            });
-          }
-        } else if (student.subscription?.status === SubscriptionStatus.CANCELED) {
+          await applyStudentDeactivation(transaction, student, `${staff.name} (inativação)`, now);
+          return;
+        }
+        await transaction.user.update({ where: { id: student.id }, data: { active: true, leftAt: null } });
+        await transaction.session.deleteMany({ where: { userId: student.id } });
+        if (student.subscription?.status === SubscriptionStatus.CANCELED) {
           await transaction.subscription.update({
             where: { id: student.subscription.id },
             data: {
