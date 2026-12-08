@@ -86,7 +86,9 @@ As proteções iniciais incluem rate limit de login em memória, comparação de
 
 O painel das planilhas de HYROX (`pacelabcoaching.com/hyrox/admin`) é um serviço à parte, com banco próprio. Quem é administrador ou gerente ativo aqui entra lá com o mesmo e-mail e senha: o HYROX consulta a rota `POST /api/hyrox/admin-login`, autenticada pelo segredo `HYROX_AUTH_SHARED_SECRET`.
 
-O Financeiro mostra as pré-inscrições pagas do mês numa linha própria, "Planilhas de HYROX", somada às entradas recebidas e ao resultado projetado, como a loja. Configure no serviço da gestão:
+Na ficha de pré-inscrição, o aluno entra com a conta do app para pagar o valor de aluno. O HYROX consulta `POST /api/hyrox/student-login`, com o mesmo segredo. A rota confere a senha de uma conta de aluno, inclusive inativa, e devolve nome, e-mail, telefone, CPF e a situação do plano. A situação é a mesma de Analisar dados (`src/lib/plan-situation.ts`). O valor de aluno vale com "Em dia" ou "Cortesia ativa". Congelado, em atraso, aguardando pagamento, cancelada, sem assinatura e inativo pagam o valor cheio.
+
+O Financeiro mostra o que o HYROX recebeu no mês (mensalidades e pré-inscrições antigas) numa linha própria, "Planilhas de HYROX", somada às entradas recebidas e ao resultado projetado, como a loja. Configure no serviço da gestão:
 
 ```text
 HYROX_AUTH_SHARED_SECRET=o-mesmo-valor-configurado-no-hyrox

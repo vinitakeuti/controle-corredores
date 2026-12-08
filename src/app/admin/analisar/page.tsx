@@ -6,7 +6,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { StatusPill, toneForLabel, type Tone } from "@/components/ui/status-pill";
 import { requireFeature } from "@/lib/auth";
-import { formatCurrency, formatDate, formatShortDate, subscriptionLabel } from "@/lib/format";
+import { formatCurrency, formatDate, formatShortDate } from "@/lib/format";
+import { isSubscriptionOverdue, planSituationLabel } from "@/lib/plan-situation";
 import { prisma } from "@/lib/prisma";
 
 type AnalyzeSearchParams = { status?: string; page?: string; q?: string; due?: string };
@@ -243,18 +244,13 @@ export default async function AnalyzePage({ searchParams }: { searchParams: Prom
 
 type StudentRow = Prisma.UserGetPayload<{ include: { subscription: true } }>;
 
-// Mesma regra do filtro "Em atraso": status em atraso ou vencimento já passado.
-// Sem isso, uma assinatura ainda marcada como ativa, mas vencida, aparecia como "Em dia".
-function isOverdue(subscription: StudentRow["subscription"], now: Date) {
-  return Boolean(subscription && (subscription.status === SubscriptionStatus.PAST_DUE || (subscription.nextBillingAt && subscription.nextBillingAt < now)));
-}
-
 function describe(student: StudentRow, now: Date) {
   const subscription = student.subscription;
   // Aluno inativado: a assinatura fica cancelada e sem cobrança; a situação é a do cadastro.
   const inactive = !student.active;
-  const overdue = !inactive && !subscription?.isCourtesy && subscription?.status !== SubscriptionStatus.INCOMPLETE && isOverdue(subscription, now);
-  const paymentStatus = inactive ? "Inativo" : !subscription ? "Sem assinatura" : subscription.frozenAt ? "Congelado" : subscription.isCourtesy ? "Cortesia ativa" : subscription.status === SubscriptionStatus.INCOMPLETE ? "Aguardando pagamento" : overdue ? subscriptionLabel(SubscriptionStatus.PAST_DUE) : subscriptionLabel(subscription.status);
+  const overdue = !inactive && !subscription?.isCourtesy && subscription?.status !== SubscriptionStatus.INCOMPLETE && isSubscriptionOverdue(subscription, now);
+  // A mesma situação decide o valor de aluno do HYROX (src/lib/plan-situation.ts).
+  const paymentStatus = planSituationLabel(student, now);
   const paymentTone: Tone = inactive ? "neutral" : overdue ? "danger" : subscription?.status === SubscriptionStatus.INCOMPLETE ? "warning" : subscription?.isCourtesy ? "info" : toneForLabel(paymentStatus);
   const conditions: { label: string; tone: Tone }[] = [];
   if (subscription?.frozenAt) conditions.push({ label: "Congelado", tone: "info" });
