@@ -14,27 +14,22 @@
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
-  "overrides": {
-    "postcss": "8.5.23",
-    "sharp": "0.35.3"
-  },
   "dependencies": {
     "@prisma/client": "6.19.3",
     "bcryptjs": "3.0.2",
-    "next": "16.2.12",
-    "nodemailer": "^9.1.0",
+    "next": "16.5.1",
+    "nodemailer": "^10.6.5",
     "pdf-lib": "^1.17.1",
     "prisma": "6.19.3",
     "qrcode": "1.5.4",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/node": "22.15.21",
-    "@types/nodemailer": "^8.0.1",
+    "@types/node": "24.19.4",
     "@types/qrcode": "1.5.6",
-    "@types/react": "19.1.2",
-    "@types/react-dom": "19.1.2",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "tsx": "4.19.4",
     "typescript": "5.8.3"
   }
