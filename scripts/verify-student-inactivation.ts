@@ -27,7 +27,9 @@ async function seed() {
   }
   const [admin, operator, manager, student, courtesy, noPlan] = users;
   const service = await prisma.service.upsert({ where: { name: "Treino de verificação" }, create: { name: "Treino de verificação" }, update: {} });
-  const plan = await prisma.plan.upsert({ where: { serviceId_period: { serviceId: service.id, period: "MONTHLY" } }, create: { serviceId: service.id, period: "MONTHLY", priceCents: 15000 }, update: {} });
+  // Um serviço pode ter vários planos mensais (ocultos, cortesia); a verificação usa o plano público comum.
+  const planWhere = { serviceId: service.id, period: "MONTHLY" as const, isHidden: false, isCourtesy: false };
+  const plan = (await prisma.plan.findFirst({ where: planWhere, orderBy: { createdAt: "asc" } })) ?? (await prisma.plan.create({ data: { ...planWhere, priceCents: 15000 } }));
   for (const account of [student, courtesy]) {
     const data = { status: "ACTIVE" as const, planId: plan.id, priceCents: 15000, nextBillingAt: new Date("2026-01-01T12:00:00Z"), isCourtesy: account.id === courtesy.id, manualMonthlyBilling: account.id === student.id, recurringEnabled: false };
     await prisma.subscription.upsert({ where: { userId: account.id }, create: { userId: account.id, ...data }, update: data });
