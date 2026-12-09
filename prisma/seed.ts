@@ -1,4 +1,5 @@
-import { PrismaClient, PaymentMethod, PaymentStatus, SubscriptionStatus, UserRole } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient, PaymentMethod, PaymentStatus, SubscriptionStatus, UserRole } from "../src/generated/prisma/client";
 import bcrypt from "bcryptjs";
 
 if (!process.env.DATABASE_URL) {
@@ -9,7 +10,7 @@ if (!process.env.DATABASE_URL) {
   }
 }
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 async function main() {
   if (process.env.NODE_ENV === "production" && process.env.ALLOW_DEMO_SEED !== "true") {

@@ -1,4 +1,4 @@
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { AssistantChat } from "@/components/assistant-chat";
 import { loadConversationView, staffContext } from "@/lib/ai/agent";
@@ -9,7 +9,7 @@ import { requireFeature } from "@/lib/auth";
 import { greetingForDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { canUseWhatsAppInbox } from "@/lib/whatsapp/inbox";
-import { AiChannel } from "@prisma/client";
+import { AiChannel } from "@/generated/prisma/enums";
 
 export const dynamic = "force-dynamic";
 

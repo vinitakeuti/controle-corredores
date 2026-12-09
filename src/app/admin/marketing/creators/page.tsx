@@ -1,4 +1,4 @@
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { InfluencersManager } from "@/components/influencers-manager";
 import { MarketingMonthPicker } from "@/components/marketing-month-picker";

@@ -1,4 +1,4 @@
-import { PaymentStatus, Prisma, UserRole } from "@prisma/client";
+import { PaymentStatus, Prisma, UserRole } from "@/generated/prisma/client";
 import { AppShell } from "@/components/app-shell";
 import { FilterChips } from "@/components/ui/filter-chips";
 import { PageHeader } from "@/components/ui/page-header";

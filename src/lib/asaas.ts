@@ -1,5 +1,5 @@
 import { getStoredAsaasIntegration } from "@/lib/asaas-integration";
-import { PlanPeriod } from "@prisma/client";
+import { PlanPeriod } from "@/generated/prisma/enums";
 import { asaasFrequencyForPeriod } from "@/lib/plan-billing";
 
 type JsonObject = Record<string, unknown>;

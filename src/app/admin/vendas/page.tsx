@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PaymentStatus, Prisma, UserRole } from "@prisma/client";
+import { PaymentStatus, Prisma, UserRole } from "@/generated/prisma/client";
 import { AppShell } from "@/components/app-shell";
 import { SaleOwnerSelect } from "@/components/sale-owner-select";
 import { Icon } from "@/components/ui/icon";

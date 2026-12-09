@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { portalUrl } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";
 

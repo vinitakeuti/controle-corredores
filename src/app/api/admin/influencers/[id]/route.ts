@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { canAccessFeature } from "@/lib/access-control";
 import { getCurrentUser } from "@/lib/auth";
 import { parseInfluencerInput } from "@/lib/influencers";

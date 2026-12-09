@@ -3,7 +3,7 @@ import {
   PaymentMethod,
   PaymentStatus,
   SubscriptionStatus,
-} from "@prisma/client";
+} from "@/generated/prisma/enums";
 import { extendFrozenPlan, synchronizeAppmaxOrder } from "@/lib/payment-service";
 import { subscriptionChargeCents, subscriptionCycleMonths } from "@/lib/plan-billing";
 import { appmaxSubscriptionCanceledByFreeze } from "@/lib/plan-freeze";

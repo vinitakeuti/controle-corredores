@@ -1,4 +1,4 @@
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { runBillingReminderTask } from "@/lib/billing-reminders";

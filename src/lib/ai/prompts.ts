@@ -1,4 +1,4 @@
-import { AiAudience, AiChannel, UserRole } from "@prisma/client";
+import { AiAudience, AiChannel, UserRole } from "@/generated/prisma/enums";
 import type { ToolContext, AssistantTool } from "@/lib/ai/tools";
 
 // Instrução geral: vale para todos os canais e públicos. Fica fixa (sem data, hora ou ids)

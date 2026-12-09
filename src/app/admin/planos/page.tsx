@@ -1,4 +1,4 @@
-import { SubscriptionStatus } from "@prisma/client";
+import { SubscriptionStatus } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { PlansManager } from "@/components/plans-manager";
 import { PageHeader } from "@/components/ui/page-header";

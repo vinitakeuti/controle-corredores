@@ -1,4 +1,4 @@
-import { FinancialEntryType, SubscriptionStatus } from "@prisma/client";
+import { FinancialEntryType, SubscriptionStatus } from "@/generated/prisma/enums";
 import { maceioDateParts } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { contractedMonthlyRevenueCents } from "@/lib/revenue-recognition";

@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { formatCurrency } from "@/lib/format";
 import { setReferral } from "@/lib/influencers";
 import { periodMonths, planTotalCents } from "@/lib/plan-billing";

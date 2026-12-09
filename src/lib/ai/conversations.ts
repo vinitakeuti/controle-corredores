@@ -1,4 +1,4 @@
-import { AiChannel, Prisma } from "@prisma/client";
+import { AiChannel, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export const CONVERSATION_PAGE = 30;

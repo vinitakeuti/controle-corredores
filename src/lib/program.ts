@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { defaultPathForRole, requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getMarketingSettings, syncStoreCouponSales } from "@/lib/influencers";

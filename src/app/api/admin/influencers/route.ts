@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
-import { Prisma, UserRole } from "@prisma/client";
+import { Prisma, UserRole } from "@/generated/prisma/client";
 import { canAccessFeature } from "@/lib/access-control";
 import { getCurrentUser } from "@/lib/auth";
 import { parseInfluencerInput } from "@/lib/influencers";

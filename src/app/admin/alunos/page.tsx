@@ -1,4 +1,4 @@
-import { Prisma, SubscriptionStatus, UserRole } from "@prisma/client";
+import { Prisma, SubscriptionStatus, UserRole } from "@/generated/prisma/client";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { AutoSubmitSelect } from "@/components/ui/auto-submit-select";

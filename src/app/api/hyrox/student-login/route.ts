@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { verifyCredentialsIncludingInactive } from "@/lib/auth";
 import { hyroxStudentPlan } from "@/lib/plan-situation";
 import { prisma } from "@/lib/prisma";

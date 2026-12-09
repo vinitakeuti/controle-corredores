@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { InfluencerSaleStatus, UserRole } from "@prisma/client";
+import { InfluencerSaleStatus, UserRole } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { CopyValue, InfluencerDetailActions, PayoutActions } from "@/components/influencer-detail";
 import { choiceOf } from "@/lib/influencer-draft";

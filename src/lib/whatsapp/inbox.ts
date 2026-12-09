@@ -1,4 +1,4 @@
-import { AiChannel, AiMessageRole, Prisma } from "@prisma/client";
+import { AiChannel, AiMessageRole, Prisma } from "@/generated/prisma/client";
 import { canAccessFeature } from "@/lib/access-control";
 import { prisma } from "@/lib/prisma";
 import { sendText } from "@/lib/whatsapp/evolution";

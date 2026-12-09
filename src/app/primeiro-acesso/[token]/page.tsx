@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { AuthHeading, AuthLayout } from "@/components/auth-layout";
 import { FirstAccessForm } from "@/components/first-access-form";
 import { firstName, initials, maskEmail } from "@/lib/account-display";

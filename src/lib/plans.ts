@@ -1,4 +1,4 @@
-import { PlanPeriod, Prisma, SubscriptionStatus } from "@prisma/client";
+import { PlanPeriod, Prisma, SubscriptionStatus } from "@/generated/prisma/client";
 import { planTotalCents } from "@/lib/plan-billing";
 import { prisma } from "@/lib/prisma";
 

@@ -1,4 +1,4 @@
-import { SubscriptionStatus, UserRole } from "@prisma/client";
+import { SubscriptionStatus, UserRole } from "@/generated/prisma/enums";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";

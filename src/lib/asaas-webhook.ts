@@ -1,4 +1,4 @@
-import { GatewayEventStatus, PaymentMethod, PaymentStatus, SubscriptionStatus } from "@prisma/client";
+import { GatewayEventStatus, PaymentMethod, PaymentStatus, SubscriptionStatus } from "@/generated/prisma/enums";
 import { onPaymentPaid } from "@/lib/influencers";
 import { cancelAsaasAutomaticPixAuthorization, getAsaasPayment } from "@/lib/asaas";
 import { synchronizeAsaasPayment } from "@/lib/payment-service";

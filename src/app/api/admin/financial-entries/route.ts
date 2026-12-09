@@ -1,4 +1,4 @@
-import { FinancialEntryType, Prisma, UserRole } from "@prisma/client";
+import { FinancialEntryType, Prisma, UserRole } from "@/generated/prisma/client";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";

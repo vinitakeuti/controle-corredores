@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { Prisma, UserRole } from "@prisma/client";
+import { Prisma, UserRole } from "@/generated/prisma/client";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { collaboratorWelcomeMessage, sendMessage } from "@/lib/email";

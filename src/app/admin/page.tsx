@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FinancialEntryType, PaymentStatus, SubscriptionStatus, UserRole } from "@prisma/client";
+import { FinancialEntryType, PaymentStatus, SubscriptionStatus, UserRole } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { FinancialValues, FinancialVisibilityToggle, HideableMoney } from "@/components/overview-financial-privacy";
 import { Icon } from "@/components/ui/icon";

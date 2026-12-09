@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PaymentStatus, UserRole } from "@prisma/client";
+import { PaymentStatus, UserRole } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { StudentBillingControls } from "@/components/student-billing-controls";
 import { StudentAccountStatusControl } from "@/components/student-account-status-control";

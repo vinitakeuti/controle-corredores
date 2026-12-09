@@ -1,4 +1,4 @@
-import { InfluencerSaleSource, InfluencerSaleStatus, InfluencerType, PaymentStatus, Prisma } from "@prisma/client";
+import { InfluencerSaleSource, InfluencerSaleStatus, InfluencerType, PaymentStatus, Prisma } from "@/generated/prisma/client";
 import { maceioDateParts, maceioDayStart } from "@/lib/format";
 import { planTotalCents, subscriptionChargeCents } from "@/lib/plan-billing";
 import { portalUrl } from "@/lib/portal";

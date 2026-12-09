@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { PaymentMethod, PlanPeriod, UserRole } from "@prisma/client";
+import { PaymentMethod, PlanPeriod, UserRole } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/auth";
 import { DEFAULT_ALLOWED_METHODS, parseAllowedMethods, parseAmountCents } from "@/lib/billing";
 import { getStaffPlans, parsePlanName, parsePlanPeriod, planDisplayName } from "@/lib/plans";

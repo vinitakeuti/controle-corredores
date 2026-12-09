@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FinancialEntryType, PlanPeriod, UserRole } from "@prisma/client";
+import { FinancialEntryType, PlanPeriod, UserRole } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { FinancialEntryActions, FinancialEntryEditButton, type FinancialEntryRowData } from "@/components/financial-entry-manager";
 import { FinanceMonthPicker } from "@/components/finance-month-picker";

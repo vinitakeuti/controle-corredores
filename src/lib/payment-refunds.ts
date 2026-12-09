@@ -1,4 +1,4 @@
-import { PaymentStatus, Prisma, UserRole } from "@prisma/client";
+import { PaymentStatus, Prisma, UserRole } from "@/generated/prisma/client";
 import { AsaasError } from "@/lib/asaas";
 import { formatCurrency } from "@/lib/format";
 import { dateKeyInMaceio, formatDateKey, isDateKey } from "@/lib/maceio-date";

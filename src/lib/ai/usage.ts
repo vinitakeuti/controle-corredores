@@ -1,4 +1,4 @@
-import { AiChannel, AiMessageRole } from "@prisma/client";
+import { AiChannel, AiMessageRole } from "@/generated/prisma/enums";
 import { maceioDayStart } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 

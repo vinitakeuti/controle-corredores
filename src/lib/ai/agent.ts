@@ -1,4 +1,4 @@
-import { AiActionStatus, AiAudience, AiChannel, AiMessageRole, Prisma, type AiMessage } from "@prisma/client";
+import { AiActionStatus, AiAudience, AiChannel, AiMessageRole, Prisma, type AiMessage } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { chatCompletion, OpenRouterError, type ChatMessage, type ToolCall } from "@/lib/ai/openrouter";
 import { buildSystemPrompt, stampUserMessage } from "@/lib/ai/prompts";

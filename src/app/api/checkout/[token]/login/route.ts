@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { PaymentLinkStatus, UserRole } from "@prisma/client";
+import { PaymentLinkStatus, UserRole } from "@/generated/prisma/enums";
 import { createSession, verifyCredentials } from "@/lib/auth";
 import { checkLoginRateLimit, clearLoginFailures, loginRateLimitKeys, registerLoginFailure } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";

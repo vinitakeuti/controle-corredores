@@ -1,4 +1,4 @@
-import { PlanPeriod } from "@prisma/client";
+import { PlanPeriod } from "@/generated/prisma/enums";
 
 export const periodMonths: Record<PlanPeriod, number> = {
   MONTHLY: 1,

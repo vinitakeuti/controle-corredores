@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { EmailLogStatus, Prisma } from "@prisma/client";
+import { EmailLogStatus, Prisma } from "@/generated/prisma/client";
 import { describeEmailFailure, recordEmailLog, type EmailType } from "@/lib/email-log";
 import { formatCurrency, formatDate, formatTime } from "@/lib/format";
 import { canonicalStudentAppUrl, managementAppUrl } from "@/lib/portal";

@@ -1,4 +1,4 @@
-import { InfluencerSaleStatus } from "@prisma/client";
+import { InfluencerSaleStatus } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { MarketingMonthPicker } from "@/components/marketing-month-picker";
 import { PageHeader } from "@/components/ui/page-header";

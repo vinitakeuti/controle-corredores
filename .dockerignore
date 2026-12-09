@@ -4,3 +4,6 @@ node_modules
 .env
 .env.local
 *.log
+
+# Cliente do Prisma, gerado no build
+src/generated

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PaymentLinkStatus, UserRole } from "@prisma/client";
+import { PaymentLinkStatus, UserRole } from "@/generated/prisma/enums";
 import { Brand } from "@/components/brand";
 import { CheckoutAccessForm } from "@/components/checkout-access-form";
 import { CheckoutPayment } from "@/components/checkout-payment";

@@ -1,4 +1,4 @@
-import { PlanPeriod } from "@prisma/client";
+import { PlanPeriod } from "@/generated/prisma/enums";
 import { subscriptionCycleMonths } from "@/lib/plan-billing";
 
 type SubscriptionCycle = { billingPeriod: PlanPeriod; manualMonthlyBilling: boolean } | null | undefined;

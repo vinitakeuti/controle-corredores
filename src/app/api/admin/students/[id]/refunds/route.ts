@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/auth";
 import { deletePaymentRefund, registerPaymentRefund, RefundError } from "@/lib/payment-refunds";
 import { isSameOrigin, noStoreHeaders } from "@/lib/security";

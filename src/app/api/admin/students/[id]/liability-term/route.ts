@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/auth";
 import { LIABILITY_TERM_PDF_SHA256, LIABILITY_TERM_VERSION } from "@/lib/liability-term";
 import { prisma } from "@/lib/prisma";

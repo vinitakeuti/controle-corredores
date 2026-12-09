@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { DemandAgenda } from "@/components/demand-agenda";
 import { WorkAreaManager } from "@/components/work-area-manager";

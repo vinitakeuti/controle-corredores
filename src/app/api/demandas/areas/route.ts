@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { UserRole, WorkAreaType } from "@prisma/client";
+import { UserRole, WorkAreaType } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isSameOrigin, noStoreHeaders } from "@/lib/security";

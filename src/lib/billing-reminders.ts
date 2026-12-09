@@ -1,4 +1,4 @@
-import { Prisma, ReminderType, SubscriptionStatus, UserRole } from "@prisma/client";
+import { Prisma, ReminderType, SubscriptionStatus, UserRole } from "@/generated/prisma/client";
 import type { EmailType } from "@/lib/email-log";
 import { dueTomorrowMessage, getEmailConfiguration, paymentOverdueMessage, sendMessage, type Message } from "@/lib/email";
 import { dateKeyInMaceio, daysBetween, shiftDateKey, startOfDateKey } from "@/lib/maceio-date";

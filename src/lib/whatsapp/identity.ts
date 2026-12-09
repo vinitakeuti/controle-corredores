@@ -1,4 +1,4 @@
-import { AiAudience, UserRole } from "@prisma/client";
+import { AiAudience, UserRole } from "@/generated/prisma/enums";
 import { canAccessFeature } from "@/lib/access-control";
 import { prisma } from "@/lib/prisma";
 import { phoneKey } from "@/lib/whatsapp/phone";

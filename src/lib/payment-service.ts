@@ -6,7 +6,7 @@ import {
   Prisma,
   SubscriptionStatus,
   UserRole,
-} from "@prisma/client";
+} from "@/generated/prisma/client";
 import {
   AppmaxError,
   createAppmaxBoleto,

@@ -1,4 +1,4 @@
-import { PaymentLinkStatus, Prisma, SubscriptionStatus } from "@prisma/client";
+import { PaymentLinkStatus, Prisma, SubscriptionStatus } from "@/generated/prisma/client";
 import { cancelAsaasAutomaticPixAuthorization } from "@/lib/asaas";
 import { closeOpenPlanFreezes } from "@/lib/plan-freeze";
 

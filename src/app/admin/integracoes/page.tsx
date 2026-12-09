@@ -1,4 +1,4 @@
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { IntegrationCenter, type IntegrationKey } from "@/components/integration-center";
 import { getAsaasIntegrationSummary } from "@/lib/asaas-integration";

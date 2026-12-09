@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/auth";
 import { OpenRouterError, verifyKey } from "@/lib/ai/openrouter";
 import { getAiApiKey } from "@/lib/ai/settings";

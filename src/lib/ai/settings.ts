@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { decryptSecret, encryptSecret } from "@/lib/integration-crypto";
 import { maceioDateParts, maceioDayStart } from "@/lib/format";
 import { prisma } from "@/lib/prisma";

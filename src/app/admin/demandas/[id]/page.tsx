@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { DemandBoard } from "@/components/demand-board";
 import { requireFeature } from "@/lib/auth";

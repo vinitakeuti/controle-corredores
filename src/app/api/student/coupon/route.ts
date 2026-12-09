@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/auth";
 import { activeDiscountPercent, findActiveInfluencerByCoupon, ReferralError, setReferral } from "@/lib/influencers";
 import { isSameOrigin, noStoreHeaders } from "@/lib/security";

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { Brand } from "@/components/brand";
 import { SelfSignupForm } from "@/components/self-signup-form";
 import { Icon } from "@/components/ui/icon";

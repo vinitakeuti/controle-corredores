@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { PaymentLinkStatus, SubscriptionStatus, UserRole } from "@prisma/client";
+import { PaymentLinkStatus, SubscriptionStatus, UserRole } from "@/generated/prisma/enums";
 import { paymentLinkTermsForPlan, subscriptionTermsForPlan, type PlanWithService } from "@/lib/plans";
 import { portalUrl } from "@/lib/portal";
 import { prisma } from "@/lib/prisma";

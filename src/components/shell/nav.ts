@@ -1,4 +1,4 @@
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { canAccessFeature } from "@/lib/access-control";
 import type { SessionUser } from "@/lib/auth";
 import type { IconName } from "@/components/ui/icon";

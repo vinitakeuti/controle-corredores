@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { canGeneratePasswordResetLink } from "@/lib/access-control";
 import { getCurrentUser } from "@/lib/auth";
 import { passwordResetMessage, sendMessage } from "@/lib/email";

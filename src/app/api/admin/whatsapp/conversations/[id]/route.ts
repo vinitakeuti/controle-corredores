@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { AiChannel, UserRole } from "@prisma/client";
+import { AiChannel, UserRole } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/auth";
 import { cleanTitle } from "@/lib/ai/conversations";
 import { prisma } from "@/lib/prisma";

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { PaymentLinkStatus, UserRole } from "@prisma/client";
+import { PaymentLinkStatus, UserRole } from "@/generated/prisma/enums";
 import { cancelAsaasAutomaticPixAuthorization } from "@/lib/asaas";
 import { getCurrentUser } from "@/lib/auth";
 import { planDisplayName } from "@/lib/plans";

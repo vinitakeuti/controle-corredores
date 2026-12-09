@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { PaymentLinkStatus, UserRole } from "@prisma/client";
+import { PaymentLinkStatus, UserRole } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/auth";
 import { handlePaymentRequest } from "@/lib/payment-route";
 import { prisma } from "@/lib/prisma";

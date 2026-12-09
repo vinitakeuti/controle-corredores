@@ -1,4 +1,4 @@
-import { PaymentLinkStatus, PaymentMethod, Prisma, SubscriptionStatus, UserRole, type Subscription } from "@prisma/client";
+import { PaymentLinkStatus, PaymentMethod, Prisma, SubscriptionStatus, UserRole, type Subscription } from "@/generated/prisma/client";
 import { cancelAppmaxSubscription } from "@/lib/appmax";
 import { cancelAsaasAutomaticPixAuthorization } from "@/lib/asaas";
 import { addDays, dateKeyInMaceio, daysBetween, formatDateKey, isDateKey, startOfDateKey } from "@/lib/maceio-date";

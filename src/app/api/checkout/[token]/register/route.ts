@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
-import { PaymentLinkStatus, SubscriptionStatus, UserRole } from "@prisma/client";
+import { PaymentLinkStatus, SubscriptionStatus, UserRole } from "@/generated/prisma/enums";
 import { createSession } from "@/lib/auth";
 import { resolveSignupCoupon, setReferral } from "@/lib/influencers";
 import { subscriptionTermsForPlan } from "@/lib/plans";

@@ -6,3 +6,6 @@ out
 *.log
 tsconfig.tsbuildinfo
 .DS_Store
+
+# Cliente do Prisma, gerado no build
+/src/generated

@@ -1,4 +1,4 @@
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { CheckoutPayment } from "@/components/checkout-payment";
 import { LiabilityTermAcceptance } from "@/components/liability-term-acceptance";

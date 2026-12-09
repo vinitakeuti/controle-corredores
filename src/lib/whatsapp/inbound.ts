@@ -1,4 +1,4 @@
-import { AiActionStatus, AiAudience, AiChannel, AiMessageRole, UserRole } from "@prisma/client";
+import { AiActionStatus, AiAudience, AiChannel, AiMessageRole, UserRole } from "@/generated/prisma/enums";
 import { AssistantError, decideAction, loadAssistantSetup, respond } from "@/lib/ai/agent";
 import type { ToolContext } from "@/lib/ai/tools";
 import { managementAppUrl } from "@/lib/portal";

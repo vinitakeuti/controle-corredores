@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { InfluencerType, UserRole } from "@prisma/client";
+import { InfluencerType, UserRole } from "@/generated/prisma/enums";
 import { canAccessFeature, type ManagerFeature } from "@/lib/access-control";
 import { prisma } from "@/lib/prisma";
 import { hashOpaqueToken } from "@/lib/tokens";

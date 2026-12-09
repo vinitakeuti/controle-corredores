@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { AiAssistantSettings } from "@/components/ai-assistant-settings";
 import { AiUsagePanel } from "@/components/ai-usage-panel";
 import { TeamWhatsappPanel } from "@/components/team-whatsapp-panel";

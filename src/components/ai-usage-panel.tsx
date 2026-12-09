@@ -1,4 +1,4 @@
-import { AiChannel } from "@prisma/client";
+import { AiChannel } from "@/generated/prisma/enums";
 import { formatUsd } from "@/lib/ai/settings";
 import type { AiUsageReport } from "@/lib/ai/usage";
 

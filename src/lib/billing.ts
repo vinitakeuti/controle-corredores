@@ -1,4 +1,4 @@
-import { PaymentMethod } from "@prisma/client";
+import { PaymentMethod } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 
 export const DEFAULT_BILLING_PRICE_CENTS = 15_000;

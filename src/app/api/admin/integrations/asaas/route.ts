@@ -1,4 +1,4 @@
-import { PaymentStatus, UserRole } from "@prisma/client";
+import { PaymentStatus, UserRole } from "@/generated/prisma/enums";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getAsaasIntegrationSummary, normalizeAsaasEnvironment } from "@/lib/asaas-integration";

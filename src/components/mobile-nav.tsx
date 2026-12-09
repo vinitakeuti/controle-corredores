@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import type { SessionUser } from "@/lib/auth";
 import { Brand } from "@/components/brand";
 import { Icon } from "@/components/ui/icon";

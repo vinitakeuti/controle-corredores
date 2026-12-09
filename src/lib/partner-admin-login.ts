@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { verifyCredentials } from "@/lib/auth";
 
 const MAX_BODY_BYTES = 8_192;

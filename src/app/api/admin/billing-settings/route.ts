@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { getBillingSettings, parseAllowedMethods } from "@/lib/billing";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";

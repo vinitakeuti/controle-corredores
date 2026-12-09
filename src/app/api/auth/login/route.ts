@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { createSession, defaultPathForRole, isStaffRole, verifyCredentialsIncludingInactive } from "@/lib/auth";
 import { isStudentPortalEnabled, portalForHost, portalUrlForRole } from "@/lib/portal";
 import { checkLoginRateLimit, clearLoginFailures, loginRateLimitKeys, registerLoginFailure } from "@/lib/rate-limit";

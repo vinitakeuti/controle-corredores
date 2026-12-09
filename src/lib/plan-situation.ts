@@ -1,4 +1,4 @@
-import { SubscriptionStatus, type Subscription } from "@prisma/client";
+import { SubscriptionStatus, type Subscription } from "@/generated/prisma/browser";
 import { subscriptionLabel } from "@/lib/format";
 
 type PlanSubscription = Pick<Subscription, "status" | "nextBillingAt" | "frozenAt" | "isCourtesy">;

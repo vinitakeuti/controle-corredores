@@ -1,4 +1,4 @@
-import { AiAudience, AiChannel, FinancialEntryType, Prisma, SubscriptionStatus, UserRole, WorkAreaType } from "@prisma/client";
+import { AiAudience, AiChannel, FinancialEntryType, Prisma, SubscriptionStatus, UserRole, WorkAreaType } from "@/generated/prisma/client";
 import { canAccessFeature } from "@/lib/access-control";
 import type { SessionUser } from "@/lib/auth";
 import { financeMonthRange, loadFinanceMonth } from "@/lib/finance-month";

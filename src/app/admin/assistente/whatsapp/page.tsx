@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { UserRole } from "@prisma/client";
+import { UserRole } from "@/generated/prisma/enums";
 import { AppShell } from "@/components/app-shell";
 import { WhatsAppInbox } from "@/components/whatsapp-inbox";
 import { requireFeature } from "@/lib/auth";

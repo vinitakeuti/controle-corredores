@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { InfluencerPayoutStatus, InfluencerSaleStatus } from "@prisma/client";
+import { InfluencerPayoutStatus, InfluencerSaleStatus } from "@/generated/prisma/enums";
 import { canAccessFeature } from "@/lib/access-control";
 import { getCurrentUser } from "@/lib/auth";
 import { currentMonthKey, monthBounds, parseMonthKey } from "@/lib/influencers";
