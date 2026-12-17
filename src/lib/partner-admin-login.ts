@@ -13,7 +13,7 @@ function secretMatches(received: string | null, expected: string) {
 }
 
 /**
- * Login dos painéis parceiros (loja, HYROX) com a conta da gestão: confere a senha
+ * Login dos painéis parceiros (loja, HYROX, Lab Verão) com a conta da gestão: confere a senha
  * e devolve a pessoa só quando ela é administradora ou gerente ativa.
  * Cada painel usa o próprio segredo compartilhado, enviado no cabeçalho indicado.
  */

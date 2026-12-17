@@ -97,6 +97,19 @@ HYROX_FINANCE_SUMMARY_URL=https://pacelabcoaching.com/hyrox/api/internal/finance
 
 Sem essas variáveis, a linha do HYROX não aparece e nada muda no Financeiro.
 
+## Lab Verão
+
+A página do evento (`pacelabcoaching.com/lab-verao`) é outro serviço, com banco próprio, e usa a gestão para duas coisas, autenticadas pelo segredo `LAB_VERAO_AUTH_SHARED_SECRET` (o mesmo valor nos dois serviços):
+
+- **Ficha:** o evento é só para alunos. O aluno entra com a conta do app, e o Lab Verão consulta `POST /api/lab-verao/student-login`. A rota confere a senha de uma conta de aluno e devolve nome, e-mail, telefone, CPF, se a conta está ativa e a situação do plano. Conta inativa volta com `active: false`, e a ficha avisa que a conta está inativa.
+- **Painel de inscritos** (`/lab-verao/admin`): administradores e gerentes ativos entram com o mesmo e-mail e senha daqui, por `POST /api/lab-verao/admin-login`.
+
+```text
+LAB_VERAO_AUTH_SHARED_SECRET=o-mesmo-valor-configurado-no-lab-verao
+```
+
+Sem a variável, as duas rotas respondem 503 e a ficha do Lab Verão manda o aluno falar com a equipe.
+
 ## Appmax
 
 A integração cria ou atualiza o cliente, cria o pedido e processa Pix, boleto ou cartão. O cartão é tokenizado diretamente no navegador pelo Appmax JS; número e CVV não passam pelo servidor da aplicação.
