@@ -104,6 +104,8 @@ enum AiChannel {
   APP
   WHATSAPP
   SITE
+  // Ações feitas pelo Claude (conector MCP), uma conversa por pessoa e por dia, só para o histórico.
+  CLAUDE
 }
 
 enum AiAudience {
@@ -186,6 +188,8 @@ model User {
   referredByInfluencerId    String?
   referredAt                DateTime?
   referredBy                Influencer?          @relation("InfluencerReferral", fields: [referredByInfluencerId], references: [id], onDelete: SetNull)
+  oauthGrants               OAuthGrant[]
+  oauthCodes                OAuthCode[]
 
   @@index([role])
   @@index([joinedAt])
@@ -848,4 +852,74 @@ model PlanFreeze {
   @@index([subscriptionId, createdAt])
   @@index([startsOn, appliedAt])
   @@index([expectedEndOn, endedOn])
+}
+
+// Conector do Claude (MCP com OAuth 2.1). Cada pessoa da equipe conecta o próprio Claude com a própria conta da gestão,
+// e as ferramentas seguem as permissões dela. O Claude se registra sozinho (registro dinâmico) ao adicionar o conector.
+model OAuthClient {
+  id               String       @id @default(cuid())
+  clientId         String       @unique
+  // Só em clientes confidenciais; o Claude se registra como cliente público (sem segredo, com PKCE).
+  clientSecretHash String?
+  name             String
+  redirectUris     String[]
+  createdAt        DateTime     @default(now())
+  // Primeira vez que alguém autorizou: registros que nunca viraram conexão podem ser apagados.
+  authorizedAt     DateTime?
+  grants           OAuthGrant[]
+  codes            OAuthCode[]
+
+  @@index([createdAt])
+}
+
+// Autorização dada por uma pessoa na tela de consentimento. Vale enquanto o token de renovação estiver ativo;
+// desconectar apaga a autorização e todos os tokens dela.
+model OAuthGrant {
+  id         String       @id @default(cuid())
+  clientId   String
+  userId     String
+  scope      String
+  createdAt  DateTime     @default(now())
+  lastUsedAt DateTime?
+  client     OAuthClient  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokens     OAuthToken[]
+
+  @@index([clientId])
+  @@index([userId, createdAt])
+}
+
+// Código de autorização (uso único, 5 minutos), trocado por tokens com a prova PKCE.
+model OAuthCode {
+  id            String      @id @default(cuid())
+  codeHash      String      @unique
+  clientId      String
+  userId        String
+  redirectUri   String
+  codeChallenge String
+  scope         String
+  expiresAt     DateTime
+  createdAt     DateTime    @default(now())
+  client        OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Tokens de acesso (1 hora) e de renovação (90 dias, trocado a cada uso). Só o hash fica no banco.
+model OAuthToken {
+  id        String     @id @default(cuid())
+  grantId   String
+  // "access" ou "refresh".
+  kind      String
+  tokenHash String     @unique
+  expiresAt DateTime
+  // Renovação já usada: guardada por um dia para reconhecer reuso (sinal de token vazado).
+  rotatedAt DateTime?
+  createdAt DateTime   @default(now())
+  grant     OAuthGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  @@index([grantId, kind, expiresAt])
 }

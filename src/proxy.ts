@@ -10,11 +10,12 @@ function isStudentApi(pathname: string) {
 }
 
 function isManagementPage(pathname: string) {
-  return pathname === "/admin" || pathname.startsWith("/admin/");
+  // /oauth: autorização do conector do Claude, que é da equipe.
+  return pathname === "/admin" || pathname.startsWith("/admin/") || pathname.startsWith("/oauth/");
 }
 
 function isManagementApi(pathname: string) {
-  return /^\/api\/(admin|cron|webhooks)(\/|$)/.test(pathname);
+  return /^\/api\/(admin|cron|webhooks|mcp|oauth)(\/|$)/.test(pathname) || pathname.startsWith("/.well-known/oauth-");
 }
 
 function unavailableApi() {

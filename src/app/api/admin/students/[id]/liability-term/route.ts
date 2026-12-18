@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { UserRole } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/auth";
-import { LIABILITY_TERM_PDF_SHA256, LIABILITY_TERM_VERSION } from "@/lib/liability-term";
 import { prisma } from "@/lib/prisma";
 import { isSameOrigin, noStoreHeaders } from "@/lib/security";
+import { reviewLiabilityTerm, StudentActionError } from "@/lib/student-admin-actions";
 
 async function staffUser(request: Request) {
   if (!isSameOrigin(request)) return null;
@@ -38,33 +38,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const action = body.action === "APPROVE" || body.action === "REJECT" ? body.action : null;
     const note = typeof body.note === "string" ? body.note.trim().slice(0, 1000) : "";
     if (!action) return NextResponse.json({ error: "Escolha aprovar ou solicitar novo envio." }, { status: 400, headers: noStoreHeaders() });
-    if (action === "REJECT" && note.length < 3) return NextResponse.json({ error: "Explique ao aluno o motivo do novo envio." }, { status: 400, headers: noStoreHeaders() });
 
-    const student = await prisma.user.findFirst({ where: { id, role: UserRole.STUDENT }, select: { id: true, name: true, cpf: true, liabilityTermStatus: true, liabilityTermSignedPdf: true, liabilityTermSubmittedAt: true } });
-    if (!student?.liabilityTermSignedPdf || student.liabilityTermStatus !== "SUBMITTED") return NextResponse.json({ error: "Não há um termo pendente de validação." }, { status: 409, headers: noStoreHeaders() });
-
-    const reviewedAt = new Date();
-    await prisma.user.update({
-      where: { id: student.id },
-      data: action === "APPROVE" ? {
-        liabilityTermStatus: "APPROVED",
-        liabilityTermAcceptedAt: student.liabilityTermSubmittedAt ?? reviewedAt,
-        liabilityTermAcceptedName: student.name,
-        liabilityTermAcceptedCpf: student.cpf,
-        liabilityTermVersion: LIABILITY_TERM_VERSION,
-        liabilityTermDocument: `Documento-base ${LIABILITY_TERM_VERSION}; SHA-256 ${LIABILITY_TERM_PDF_SHA256}. PDF assinado eletronicamente via GOV.BR e validado pela administração da Pace Lab.`,
-        liabilityTermReviewedAt: reviewedAt,
-        liabilityTermReviewedById: staff.id,
-        liabilityTermReviewNote: note || null,
-      } : {
-        liabilityTermStatus: "REJECTED",
-        liabilityTermReviewedAt: reviewedAt,
-        liabilityTermReviewedById: staff.id,
-        liabilityTermReviewNote: note,
-      },
-    });
-    return NextResponse.json({ ok: true, status: action === "APPROVE" ? "APPROVED" : "REJECTED" }, { headers: noStoreHeaders() });
+    const result = await reviewLiabilityTerm({ studentId: id, action, note, reviewerId: staff.id });
+    return NextResponse.json({ ok: true, status: result.status }, { headers: noStoreHeaders() });
   } catch (error) {
+    if (error instanceof StudentActionError) return NextResponse.json({ error: error.message }, { status: error.status, headers: noStoreHeaders() });
     console.error("liability term review failed", error);
     return NextResponse.json({ error: "Não foi possível atualizar a validação do termo." }, { status: 502, headers: noStoreHeaders() });
   }

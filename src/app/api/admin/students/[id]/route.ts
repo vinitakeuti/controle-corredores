@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { PaymentLinkStatus, PaymentMethod, SubscriptionStatus, UserRole } from "@/generated/prisma/enums";
 import { cancelAsaasAutomaticPixAuthorization } from "@/lib/asaas";
-import { applyStudentDeactivation, cancelRecurrenceBeforeDeactivation } from "@/lib/student-deactivation";
+import { setStudentActive } from "@/lib/student-admin-actions";
 import { parseAmountCents } from "@/lib/billing";
 import { subscriptionChargeCents } from "@/lib/plan-billing";
 import { findStaffPlan, planDisplayName } from "@/lib/plans";
@@ -31,33 +31,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (staff.role !== UserRole.ADMIN) return NextResponse.json({ error: "Apenas administradores podem inativar ou reativar alunos." }, { status: 403, headers: noStoreHeaders() });
       const nextActive = input.active;
       if (typeof nextActive !== "boolean") return NextResponse.json({ error: "Situação do aluno inválida." }, { status: 400, headers: noStoreHeaders() });
-      if (student.active === nextActive) return NextResponse.json({ active: student.active, unchanged: true }, { headers: noStoreHeaders() });
-
-      if (!nextActive) await cancelRecurrenceBeforeDeactivation(student.subscription);
-
-      const now = new Date();
-      await prisma.$transaction(async (transaction) => {
-        if (!nextActive) {
-          await applyStudentDeactivation(transaction, student, `${staff.name} (inativação)`, now);
-          return;
-        }
-        await transaction.user.update({ where: { id: student.id }, data: { active: true, leftAt: null } });
-        await transaction.session.deleteMany({ where: { userId: student.id } });
-        if (student.subscription?.status === SubscriptionStatus.CANCELED) {
-          await transaction.subscription.update({
-            where: { id: student.subscription.id },
-            data: {
-              status: student.subscription.isCourtesy ? SubscriptionStatus.ACTIVE : SubscriptionStatus.INCOMPLETE,
-              nextBillingAt: null,
-              recurringEnabled: false,
-              recurringMethod: null,
-              automaticPixEnabled: !student.subscription.isCourtesy && !student.subscription.manualMonthlyBilling && Boolean(student.subscription.plan?.automaticPixEnabled),
-              asaasPixAuthorizationStatus: student.subscription.asaasPixAuthorizationId ? "CANCELLED" : student.subscription.asaasPixAuthorizationStatus,
-            },
-          });
-        }
-      });
-      return NextResponse.json({ active: nextActive }, { headers: noStoreHeaders() });
+      const result = await setStudentActive({ studentId: student.id, active: nextActive, actorName: staff.name });
+      return NextResponse.json(result.unchanged ? { active: result.active, unchanged: true } : { active: result.active }, { headers: noStoreHeaders() });
     }
 
     if (!student.active) return NextResponse.json({ error: "Reative o aluno antes de editar a condição comercial." }, { status: 409, headers: noStoreHeaders() });

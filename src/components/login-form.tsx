@@ -5,7 +5,8 @@ import { Feedback } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icon";
 import { STORE_URL } from "@/lib/store-url";
 
-export function LoginForm() {
+/** stayOnPage: depois de entrar, recarrega a própria página (tela de autorização do Claude) em vez de ir para o início. */
+export function LoginForm({ stayOnPage = false }: { stayOnPage?: boolean }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -30,7 +31,8 @@ export function LoginForm() {
         setInactive(data.inactive === true);
         return;
       }
-      window.location.assign(data.redirectTo);
+      if (stayOnPage) window.location.reload();
+      else window.location.assign(data.redirectTo);
     } catch {
       setError("Não foi possível conectar. Tente novamente.");
     } finally {

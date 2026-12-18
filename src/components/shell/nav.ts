@@ -3,7 +3,7 @@ import { canAccessFeature } from "@/lib/access-control";
 import type { SessionUser } from "@/lib/auth";
 import type { IconName } from "@/components/ui/icon";
 
-export type ShellSection = "admin" | "students" | "analysis" | "plans" | "integrations" | "settings" | "student" | "demands" | "sales" | "finance" | "assistant" | "marketing" | "program" | "program-sales" | "program-payouts" | "program-ranking";
+export type ShellSection = "admin" | "students" | "analysis" | "plans" | "integrations" | "settings" | "student" | "demands" | "sales" | "finance" | "assistant" | "claude" | "marketing" | "program" | "program-sales" | "program-payouts" | "program-ranking";
 
 export type NavItem = {
   key: ShellSection;
@@ -34,12 +34,15 @@ export function usesMemberLayout(role: UserRole) {
 // Mesmas regras de visibilidade do menu anterior (app-shell e mobile-nav). Só muda a ordem e o agrupamento.
 export function navItemsFor(user: Pick<SessionUser, "role" | "managerPermissions" | "influencer">, assistantName?: string | null): NavItem[] {
   const isOperator = user.role === UserRole.OPERATOR;
+  const isStaff = user.role === UserRole.ADMIN || user.role === UserRole.MANAGER || isOperator;
   const items: (NavItem | null)[] = [
     canAccessFeature(user, "overview") ? { key: "admin", label: "Visão geral", href: "/admin", icon: "home", group: "operation" } : null,
     canAccessFeature(user, "assistant") ? { key: "assistant", label: assistantName || "Assistente", href: "/admin/assistente", icon: "chat", group: "operation" } : null,
     isOperator || canAccessFeature(user, "demands") ? { key: "demands", label: "Demandas", href: "/admin/demandas", icon: "board", group: "operation" } : null,
     isOperator || canAccessFeature(user, "students") ? { key: "students", label: "Alunos", href: "/admin/alunos", icon: "users", group: "operation", tutorialAnchor: "nav-students" } : null,
     isOperator || canAccessFeature(user, "analysis") ? { key: "analysis", label: "Analisar dados", shortLabel: "Analisar", href: "/admin/analisar", icon: "chart", group: "operation" } : null,
+    // Conector do Claude (e Claude Duet): cada pessoa da equipe conecta o próprio, com as permissões da própria conta.
+    isStaff ? { key: "claude", label: "Claude", href: "/admin/claude", icon: "link", group: "operation" } : null,
     isOperator || canAccessFeature(user, "sales") ? { key: "sales", label: "Vendas", href: "/admin/vendas", icon: "tag", group: "commercial" } : null,
     canAccessFeature(user, "plans") ? { key: "plans", label: "Planos", href: "/admin/planos", icon: "layers", group: "commercial", tutorialAnchor: "nav-plans" } : null,
     canAccessFeature(user, "marketing") ? { key: "marketing", label: "Experts & Creators", shortLabel: "Creators", href: "/admin/marketing/creators", icon: "megaphone", group: "marketing" } : null,

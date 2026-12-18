@@ -58,13 +58,13 @@ const profileUrl = (id: string) => `${managementAppUrl()}/admin/alunos/${id}`;
 // Situação de pagamento com a mesma regra das telas (Alunos, Analisar dados, Visão geral):
 // assinatura ativa com vencimento já passado conta como atraso.
 type SubscriptionLike = { status: SubscriptionStatus; nextBillingAt: Date | null; isCourtesy: boolean };
-function paymentSituation(subscription: SubscriptionLike) {
+export function paymentSituation(subscription: SubscriptionLike) {
   if (subscription.isCourtesy) return "Cortesia";
   if (subscription.status === SubscriptionStatus.INCOMPLETE || subscription.status === SubscriptionStatus.CANCELED) return subscriptionLabel(subscription.status);
   if (subscription.status === SubscriptionStatus.PAST_DUE || (subscription.nextBillingAt && subscription.nextBillingAt < new Date())) return subscriptionLabel(SubscriptionStatus.PAST_DUE);
   return subscriptionLabel(subscription.status);
 }
-const maskCpf = (cpf: string | null) => { const digits = (cpf ?? "").replace(/\D/g, ""); return digits.length === 11 ? `***.***.${digits.slice(6, 9)}-${digits.slice(9)}` : null; };
+export const maskCpf = (cpf: string | null) => { const digits = (cpf ?? "").replace(/\D/g, ""); return digits.length === 11 ? `***.***.${digits.slice(6, 9)}-${digits.slice(9)}` : null; };
 
 // "AAAA-MM-DD" no fuso de Maceió.
 function parseDay(value: unknown) {
@@ -147,13 +147,15 @@ const tools: AssistantTool[] = [
       });
       if (!student) return { erro: "Aluno não encontrado." };
       const subscription = student.subscription;
+      const freeze = subscription ? await prisma.planFreeze.findFirst({ where: { subscriptionId: subscription.id, endedOn: null, canceledAt: null }, select: { appliedAt: true, startsOn: true, expectedEndOn: true, reason: true } }) : null;
       return {
         id: student.id, nome: student.name, email: student.email, telefone: formatPhone(student.phone), cpf: maskCpf(student.cpf),
         nascimento: day(student.birthDate), idade: calculateAge(student.birthDate), entrouEm: day(student.joinedAt), saiuEm: day(student.leftAt),
         conta: student.active ? "ativa" : "inativa", vendedor: student.saleOwner?.name ?? null,
         termoDeResponsabilidade: student.liabilityTermAcceptedAt ? `assinado em ${day(student.liabilityTermAcceptedAt)}` : student.liabilityTermStatus === "PENDING" ? "pendente" : student.liabilityTermStatus.toLowerCase(),
         assinatura: subscription ? { situacao: paymentSituation(subscription), plano: subscription.planName, valor: formatCurrency(subscription.priceCents), periodo: subscription.billingPeriod, proximaCobranca: day(subscription.nextBillingAt), metodos: subscription.allowedMethods.map(paymentMethodLabel), cortesia: subscription.isCourtesy } : null,
-        ultimosPagamentos: student.payments.map((payment) => ({ valor: formatCurrency(payment.amountCents), situacao: paymentLabel(payment.status), metodo: paymentMethodLabel(payment.method), vencimento: day(payment.dueAt), pagoEm: day(payment.paidAt) })),
+        congelamento: freeze ? { situacao: freeze.appliedAt ? "congelado" : "agendado", inicio: day(freeze.startsOn), previsaoDeVolta: day(freeze.expectedEndOn), motivo: freeze.reason } : null,
+        ultimosPagamentos: student.payments.map((payment) => ({ id: payment.id, valor: formatCurrency(payment.amountCents), situacao: paymentLabel(payment.status), metodo: paymentMethodLabel(payment.method), vencimento: day(payment.dueAt), pagoEm: day(payment.paidAt) })),
         perfil: profileUrl(student.id),
       };
     },
@@ -198,7 +200,7 @@ const tools: AssistantTool[] = [
     async run() {
       const plans = await prisma.plan.findMany({ where: { active: true, service: { active: true } }, include: { service: { select: { name: true } } }, orderBy: [{ service: { name: "asc" } }, { isHidden: "asc" }, { priceCents: "asc" }] });
       const periods: Record<string, string> = { MONTHLY: "mensal", QUARTERLY: "trimestral", SEMIANNUAL: "semestral", ANNUAL: "anual" };
-      return { planos: plans.map((plan) => ({ servico: plan.service.name, ...(plan.name ? { nome: plan.name } : {}), periodo: plan.isCourtesy ? null : periods[plan.period] ?? plan.period, preco: plan.isCourtesy ? "Cortesia (sem cobrança)" : formatCurrency(plan.priceCents), metodos: plan.isCourtesy ? [] : plan.allowedMethods.map(paymentMethodLabel), destaque: plan.isFeatured, oculto: plan.isHidden })), observacao: "Planos ocultos não aparecem para alunos: a equipe aplica no perfil do aluno ou gera o link em Alunos › Novo aluno." };
+      return { planos: plans.map((plan) => ({ id: plan.id, servico: plan.service.name, ...(plan.name ? { nome: plan.name } : {}), periodo: plan.isCourtesy ? null : periods[plan.period] ?? plan.period, preco: plan.isCourtesy ? "Cortesia (sem cobrança)" : formatCurrency(plan.priceCents), metodos: plan.isCourtesy ? [] : plan.allowedMethods.map(paymentMethodLabel), destaque: plan.isFeatured, oculto: plan.isHidden })), observacao: "Planos ocultos não aparecem para alunos: a equipe aplica no perfil do aluno ou gera o link em Alunos › Novo aluno." };
     },
   },
   {

@@ -110,6 +110,20 @@ LAB_VERAO_AUTH_SHARED_SECRET=o-mesmo-valor-configurado-no-lab-verao
 
 Sem a variável, as duas rotas respondem 503 e a ficha do Lab Verão manda o aluno falar com a equipe.
 
+## Claude (conector e Claude Duet)
+
+A gestão é um conector remoto (MCP) do Claude. Cada pessoa da equipe conecta o próprio Claude com a própria conta da gestão, então várias contas do Claude convivem, cada uma com as permissões de quem conectou. O Claude Duet usa os conectores da conta do Claude, então acompanha e age pela mesma conexão.
+
+- **Endereço do conector:** `https://gestao.pacelabcoaching.com/api/mcp` (o `ADMIN_APP_URL` mais `/api/mcp`). A página `Claude`, no menu da gestão, mostra o endereço com botão de copiar e os passos.
+- **Conectar:** no Claude, em Conectores, adicione um conector personalizado com o endereço. Ao clicar em Conectar, abre `/oauth/autorizar`: a pessoa entra com a conta da gestão e toca em "Permitir acesso". No plano Team do Claude, quem é dono da organização adiciona o conector uma vez e cada pessoa só conecta.
+- **Quem pode:** administradores, gerentes e operadores ativos. Alunos e Experts & Creators não autorizam.
+- **O que faz:** as ferramentas seguem as áreas e permissões da conta (as mesmas de `canAccessFeature`, congelamento e termo). Consultas: painel do dia (atrasos, vencimentos, primeiras cobranças, termos, demandas, WhatsApp, vendas, financeiro, repasses), alunos, pagamentos, vendas, demandas, agenda, WhatsApp, financeiro e creators. Ações: cadastrar aluno, link de pagamento, congelar e descongelar, ativar e inativar aluno (só administradores), validar termo, definir vendedor, criar, atualizar e excluir demanda, responder e resolver conversa no WhatsApp, lançar e remover no financeiro (só administradores). A lista por conta aparece na página `Claude`.
+- **Fora do conector:** registrar estorno, mudar plano ou valor, excluir aluno, link de redefinição de senha, equipe, permissões, configurações e repasses de creators. Continuam só pela tela.
+- **Registro:** toda ação fica em "Últimas ações do Claude" (canal Claude do registro de ações do assistente), com quem pediu, quando e se deu certo. Links de pagamento e a senha temporária de um aluno cadastrado aparecem só na resposta ao Claude e não são gravados.
+- **Desconectar:** cada pessoa desconecta os próprios na página `Claude`; administradores veem e desconectam os de toda a equipe. Inativar a conta corta o acesso na hora.
+
+OAuth 2.1 com registro dinâmico de cliente e PKCE (S256). O registro aceita só os retornos do Claude (`https://claude.ai/api/mcp/auth_callback`, `https://claude.com/api/mcp/auth_callback`) e HTTP no localhost (Claude Code), no máximo 20 registros por IP por hora. Código válido por 5 minutos, token de acesso de 1 hora e token de renovação de 90 dias, que gira a cada uso. Os tokens ficam no banco só como HMAC (`SESSION_SECRET`). Um token de renovação reusado depois de 60 segundos derruba a conexão inteira. Os metadados ficam em `/.well-known/oauth-protected-resource/api/mcp` e `/.well-known/oauth-authorization-server`. Não há variável nova: a migração `20261218150000_conector_claude` cria as tabelas no deploy. O código está em `src/lib/mcp/` (`oauth.ts`, `server.ts` e `tools.ts`).
+
 ## Appmax
 
 A integração cria ou atualiza o cliente, cria o pedido e processa Pix, boleto ou cartão. O cartão é tokenizado diretamente no navegador pelo Appmax JS; número e CVV não passam pelo servidor da aplicação.

@@ -21,7 +21,12 @@ const nextConfig: NextConfig = {
       { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
     ];
 
-    return [{ source: "/(.*)", headers }];
+    return [
+      { source: "/(.*)", headers },
+      // A autorização do Claude abre numa janela aberta pelo claude.ai, que precisa continuar ligada a ela até voltar
+      // com o código. Com same-origin o navegador corta esse vínculo e a conexão não termina.
+      { source: "/oauth/:path*", headers: [{ key: "Cross-Origin-Opener-Policy", value: "unsafe-none" }] },
+    ];
   },
 };
 

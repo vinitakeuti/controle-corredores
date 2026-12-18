@@ -1,0 +1,51 @@
+@layer reset, tokens, base, components, shell, screens; /* ordem das camadas: ver src/styles/layers.css */
+/* Conector do Claude: página /admin/claude e autorização /oauth/autorizar */
+@layer screens {
+  /* Autorização: o que está sendo permitido, em linhas, antes dos botões. */
+  .consent-facts { border-bottom: 1px solid var(--line-soft); }
+  .consent-facts dd { min-width: 0; overflow-wrap: anywhere; }
+  .consent-facts .kv-note { font-weight: 400; }
+  .consent-actions .btn-row { margin-top: var(--space-1); }
+
+  .claude-url { max-width: 720px; }
+  .claude-url .control { font-family: var(--font-mono); font-size: var(--text-sm); }
+
+  /* Passos para conectar: número em círculo, como no stepper. */
+  .claude-steps { display: grid; max-width: 72ch; margin: var(--space-5) 0 0; padding: 0; list-style: none; counter-reset: claude-step; }
+  .claude-steps li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--line-soft);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    counter-increment: claude-step;
+  }
+  .claude-steps li::before {
+    content: counter(claude-step);
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    color: var(--surface);
+    background: var(--text);
+    border-radius: 50%;
+    font-size: var(--text-xs);
+    font-weight: 700;
+  }
+  .claude-steps p { margin: 0; }
+  .claude-steps strong { color: var(--text); }
+
+  /* O que o Claude pode fazer: duas listas lado a lado (uma embaixo da outra no celular). */
+  .claude-capabilities { display: grid; gap: var(--space-5) var(--space-6); }
+  .claude-capabilities h3 { margin: 0 0 var(--space-2); font-size: var(--text-sm); font-weight: 700; }
+  .claude-capabilities ul { margin: 0; padding: 0; list-style: none; columns: 2 140px; column-gap: var(--space-5); }
+  .claude-capabilities li { padding: 6px 0; border-top: 1px solid var(--line-soft); font-size: var(--text-sm); break-inside: avoid; }
+
+  .claude-actions .row-title { white-space: normal; }
+
+  @media (min-width: 900px) {
+    .claude-capabilities { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+}

@@ -2,7 +2,7 @@ import { AiChannel } from "@/generated/prisma/enums";
 import { formatUsd } from "@/lib/ai/settings";
 import type { AiUsageReport } from "@/lib/ai/usage";
 
-const channelLabels: Record<AiChannel, string> = { APP: "App de gestão", WHATSAPP: "WhatsApp", SITE: "Site" };
+const channelLabels: Record<AiChannel, string> = { APP: "App de gestão", WHATSAPP: "WhatsApp", SITE: "Site", CLAUDE: "Claude" };
 const tokens = (value: number) => value.toLocaleString("pt-BR");
 
 // Custos do mês: o total vem do OpenRouter (usage.cost) em cada resposta, somado aqui.

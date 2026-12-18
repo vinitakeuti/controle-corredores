@@ -3,7 +3,7 @@ import { StatusPill, type Tone } from "@/components/ui/status-pill";
 
 const titles: Record<string, string> = { cadastrar_aluno: "Cadastro de aluno", criar_evento_agenda: "Novo compromisso", remover_evento_agenda: "Remoção de compromisso", lancar_financeiro: "Lançamento financeiro", remover_lancamento: "Remoção de lançamento" };
 const statuses: Record<string, { label: string; tone: Tone }> = { PENDING: { label: "Aguardando", tone: "info" }, EXECUTED: { label: "Feita", tone: "positive" }, REJECTED: { label: "Cancelada", tone: "neutral" }, FAILED: { label: "Falhou", tone: "danger" }, EXPIRED: { label: "Expirou", tone: "warning" } };
-const channels: Record<string, string> = { APP: "App", WHATSAPP: "WhatsApp", SITE: "Site" };
+const channels: Record<string, string> = { APP: "App", WHATSAPP: "WhatsApp", SITE: "Site", CLAUDE: "Claude" };
 const when = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Maceio", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
 // Toda ação que muda dados passa por aqui: quem pediu, por onde, o quê e o desfecho.

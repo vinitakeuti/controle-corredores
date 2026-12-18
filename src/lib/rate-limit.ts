@@ -106,3 +106,24 @@ export function checkSignupRateLimit(request: Request) {
   else current.count += 1;
   return { allowed: true, retryAfterSeconds: 0 };
 }
+
+const oauthRegistrations = new Map<string, RateLimitEntry>();
+
+// Registro de cliente do conector do Claude (aberto, como pede o MCP). Quem registra de verdade são os servidores do
+// Claude, então o limite é folgado: serve para um robô não esgotar o teto geral e impedir a equipe de conectar.
+export function checkOAuthRegistrationRateLimit(request: Request) {
+  const now = Date.now();
+  const windowMs = 60 * 60 * 1000;
+  const maxRequests = 20;
+  const key = `oauth-registration:ip:${getClientIp(request)}`;
+  for (const [entryKey, entry] of oauthRegistrations) {
+    if (entry.resetAt <= now) oauthRegistrations.delete(entryKey);
+  }
+  const current = oauthRegistrations.get(key);
+  if (current && current.resetAt > now && current.count >= maxRequests) {
+    return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((current.resetAt - now) / 1000)) };
+  }
+  if (!current || current.resetAt <= now) oauthRegistrations.set(key, { count: 1, resetAt: now + windowMs });
+  else current.count += 1;
+  return { allowed: true, retryAfterSeconds: 0 };
+}
